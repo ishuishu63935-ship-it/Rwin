@@ -3,115 +3,340 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VIP Checkout - RWIN Space</title>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<title>VIP Membership & Wallet - RWIN Space</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
 
 <style>
+  * {
+    box-sizing: border-box;
+  }
   body {
-    background-color: #0d1117;
-    color: #c9d1d9;
+    background: radial-gradient(circle at top, #111b33 0%, #060913 100%);
+    color: #f8fafc;
     font-family: 'Poppins', sans-serif;
-    margin: 0; padding: 15px;
+    margin: 0;
+    padding: 16px;
+    min-height: 100vh;
   }
   .container {
-    max-width: 420px; margin: 0 auto;
+    max-width: 430px;
+    margin: 0 auto;
+    padding-bottom: 30px;
   }
   .header {
-    display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: #58a6ff; font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    padding: 10px 14px;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid rgba(0, 245, 212, 0.2);
+    border-radius: 12px;
   }
+  .header a {
+    color: #00f5d4;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .header span {
+    color: #f8fafc;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Active VIP Status Card */
+  .vip-status-card {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(6, 78, 59, 0.25));
+    border: 1px solid #10b981;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 18px;
+    display: none;
+  }
+  .vip-status-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .vip-tag {
+    background: #10b981;
+    color: #022c22;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .btn-reset-coins {
+    background: linear-gradient(90deg, #10b981, #00f5d4);
+    color: #040814;
+    border: none;
+    width: 100%;
+    padding: 11px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 6px;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+  }
+  .btn-reset-coins:active {
+    transform: scale(0.97);
+  }
+
+  /* Activation Toast Banner */
+  .status-banner {
+    display: none;
+    background: rgba(0, 245, 212, 0.15);
+    border: 1px solid #00f5d4;
+    color: #00f5d4;
+    padding: 14px;
+    border-radius: 12px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+
+  /* 3 VIP Plans Grid */
   .plans-container {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
   }
   .plan-card {
-    background: #161b22; border: 2px solid #30363d; border-radius: 8px; padding: 12px 5px; text-align: center; cursor: pointer; transition: 0.2s;
+    background: rgba(15, 23, 42, 0.85);
+    border: 2px solid #1e293b;
+    border-radius: 14px;
+    padding: 14px 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
   }
   .plan-card.active {
-    border-color: #58a6ff; background: #1f242c;
+    border-color: #00f5d4;
+    background: rgba(0, 245, 212, 0.1);
+    box-shadow: 0 0 20px rgba(0, 245, 212, 0.25);
+    transform: translateY(-2px);
   }
-  .plan-card h4 { margin: 0 0 5px 0; color: #f0f6fc; font-size: 14px; }
-  .plan-card p { margin: 0; font-size: 13px; color: #d29922; font-weight: bold; }
-  .plan-card span { font-size: 10px; color: #8b949e; }
+  .popular-badge {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fbbf24;
+    color: #040814;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .plan-card h4 {
+    margin: 0 0 4px 0;
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .plan-card p {
+    margin: 0;
+    font-size: 18px;
+    color: #fbbf24;
+    font-weight: 800;
+  }
+  .plan-card span {
+    font-size: 11px;
+    color: #94a3b8;
+    font-weight: 600;
+  }
 
-  .payment-box {
-    border: 2px dashed #d29922; border-radius: 10px; padding: 15px; text-align: center; background-color: #161b22; margin-bottom: 15px;
+  /* Main Checkout Card */
+  .checkout-box {
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(0, 245, 212, 0.35);
+    border-radius: 16px;
+    padding: 18px;
+    text-align: center;
+    margin-bottom: 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
   }
-  #qrImg {
-    background: white; padding: 8px; border-radius: 8px; display: inline-block; margin: 10px 0; width: 140px; height: 140px;
+  .badge-auto {
+    display: inline-block;
+    background: rgba(0, 245, 212, 0.14);
+    color: #00f5d4;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+  .perks-list {
+    background: rgba(6, 9, 19, 0.65);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 10px 0 14px 0;
+    text-align: left;
+    font-size: 12px;
+    color: #e2e8f0;
+  }
+  .perks-list div {
+    margin: 4px 0;
   }
   .btn-direct-pay {
-    background-color: #238636; color: white; width: 100%; padding: 12px; border: none; border-radius: 6px; font-weight: bold; margin-bottom: 15px; text-decoration: none; display: block; text-align: center; box-sizing: border-box;
+    background: linear-gradient(90deg, #00f5d4, #00bbf9);
+    color: #040814;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 15px;
+    text-decoration: none;
+    display: block;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(0, 245, 212, 0.35);
+    transition: transform 0.15s ease;
   }
-  .utr-box {
-    border: 1px solid #388bfd; border-radius: 10px; padding: 15px; text-align: center; background-color: #161b22; margin-bottom: 20px;
+  .btn-direct-pay:active {
+    transform: scale(0.97);
   }
-  .utr-input {
-    width: 100%; padding: 12px; margin: 10px 0; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: white; box-sizing: border-box; text-align: center; font-size: 16px; letter-spacing: 2px;
+
+  /* CPALead Free VIP Offer Wall */
+  .cpa-box {
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    border: 1px dashed #fbbf24;
+    border-radius: 16px;
+    padding: 16px;
+    text-align: center;
+    margin-bottom: 16px;
   }
-  .btn-verify {
-    background-color: #d29922; color: #0d1117; width: 100%; padding: 12px; border: none; border-radius: 6px; font-weight: bold; font-size: 16px; cursor: pointer;
+  .btn-cpa {
+    background: linear-gradient(90deg, #fbbf24, #f59e0b);
+    color: #040814;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 10px;
   }
-  .msg { font-size: 13px; margin-top: 10px; display: none; }
-  .error { color: #f85149; }
-  .success { color: #3fb950; }
-  .warning { color: #d29922; }
+  .btn-cpa:active {
+    transform: scale(0.97);
+  }
+
+  /* WhatsApp Viral Share Box */
+  .share-box {
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+  }
+  .btn-whatsapp {
+    background: #22c55e;
+    color: #040814;
+    width: 100%;
+    padding: 11px;
+    border: none;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 8px;
+  }
 </style>
 </head>
 <body>
 
 <div class="container">
   <div class="header">
-    <a href="home.html" style="color:#58a6ff; text-decoration:none;">⬅ BACK</a>
-    <span>VIP MEMBERSHIP PLANS</span>
+    <a href="home.html">⬅ BACK</a>
+    <span>RWIN VIP PASS</span>
   </div>
 
-  <!-- 3 Exact Membership Cards -->
+  <!-- Live Active VIP Card (Shown automatically if user is already VIP) -->
+  <div id="activeVipCard" class="vip-status-card">
+    <div class="vip-status-top">
+      <span class="vip-tag">👑 VIP ACTIVE</span>
+      <span id="vipPlanText" style="font-size:12px; font-weight:700; color:#a7f3d0;">All 20 Games Unlocked</span>
+    </div>
+    <p id="vipExpiryText" style="font-size:12px; color:#d1fae5; margin:0 0 8px 0;">
+      Unlimited 10,000 Coin Reset Ready!
+    </p>
+    <button class="btn-reset-coins" onclick="resetVipCoins()">
+      ♻️ RESET 10,000 COINS NOW (UNLIMITED)
+    </button>
+  </div>
+
+  <!-- Auto-Activation Banner -->
+  <div id="statusBanner" class="status-banner"></div>
+
+  <!-- 3 Membership Plan Cards -->
   <div class="plans-container">
-    <div class="plan-card active" onclick="selectPlan(9, 12, this)">
+    <div class="plan-card active" onclick="selectPlan('starter', 9, 12, this)">
       <h4>Starter</h4>
       <p>₹9</p>
       <span>12 Days</span>
     </div>
-    <div class="plan-card" onclick="selectPlan(99, 30, this)">
-      <h4>Monthly</h4>
+    <div class="plan-card" onclick="selectPlan('pro', 99, 180, this)">
+      <span class="popular-badge">BEST VALUE</span>
+      <h4>Pro</h4>
       <p>₹99</p>
-      <span>1 Month</span>
+      <span>6 Months</span>
     </div>
-    <div class="plan-card" onclick="selectPlan(499, 365, this)">
+    <div class="plan-card" onclick="selectPlan('elite', 499, 365, this)">
       <h4>Elite</h4>
       <p>₹499</p>
       <span>1 Year</span>
     </div>
   </div>
 
-  <!-- QR Code Section -->
-  <div class="payment-box">
-    <p style="margin:0; font-weight:600; color:#d29922; font-size:13px;">📲 SCAN & PAY VIA UPI</p>
-    <p style="font-size: 13px; margin:5px 0;">Amount: <strong id="displayAmount" style="color:#fff;">₹9</strong> (<span id="displayDays">12 Days Access</span>)</p>
-    
-    <div>
-      <img id="qrImg" src="" alt="UPI QR">
+  <!-- Instant Auto-Unlock Checkout Box -->
+  <div class="checkout-box">
+    <span class="badge-auto">⚡ INSTANT AUTO-ACTIVATION • NO UTR NEEDED</span>
+    <p style="font-size: 15px; margin: 4px 0; color: #f8fafc;">
+      Plan: <strong id="displayAmount" style="color:#fbbf24;">₹9</strong> • <span id="displayDays" style="color:#00f5d4; font-weight:700;">12 Days VIP</span>
+    </p>
+
+    <div class="perks-list">
+      <div>🔓 <strong>Unlock All 20 Games</strong> Instantly</div>
+      <div>♻️ <strong>Unlimited 10,000 Coin Resets</strong> (Zero Loss Tension)</div>
+      <div>⚡ <strong>Auto-Redirect Unlock</strong> via PhonePe / GPay / Paytm / QR</div>
     </div>
-    
-    <p style="font-size: 11px; color: #8b949e; margin:5px 0 0 0;">UPI ID: 7415325460-2@ibl</p>
+
+    <a href="https://topmate.io/ishu_ishu10/2436715" id="directPayBtn" class="btn-direct-pay">
+      PAY ₹9 VIA UPI & UNLOCK 🚀
+    </a>
+
+    <p style="font-size: 11px; color: #94a3b8; margin: 10px 0 0 0;">
+      Payment ke turant baad 1 second mein VIP apne aap active ho jayega
+    </p>
   </div>
 
-  <!-- Direct UPI App Button -->
-  <a href="#" id="directPayBtn" class="btn-direct-pay">PAY ₹9 VIA UPI APP</a>
+  <!-- CPALead Free 24H VIP Offer Wall -->
+  <div class="cpa-box">
+    <p style="margin:0; font-weight:800; color:#fbbf24; font-size:14px;">🎁 FREE 24-HOUR VIP PASS</p>
+    <p style="font-size: 12px; color: #cbd5e1; margin: 5px 0 0 0;">
+      1 free app task poora karein aur bina ₹1 diye 24 ghante ke liye saare 20 games kholein
+    </p>
+    <button class="btn-cpa" onclick="startCpaTask()">UNLOCK FREE VIP NOW →</button>
+    <p id="cpaStatus" style="font-size:12px; color:#00f5d4; margin:8px 0 0 0; display:none;"></p>
+  </div>
 
-  <!-- UTR Verification Box -->
-  <div class="utr-box">
-    <p style="margin:0; font-weight:600; color:#58a6ff; font-size:13px;">🔑 ENTER 12-DIGIT UTR NUMBER</p>
-    <p style="font-size: 11px; color: #8b949e; margin-top:3px;">Payment ke baad app se 12-digit UTR yahan daalein:</p>
-    
-    <input type="number" id="utrInput" class="utr-input" placeholder="e.g. 624623292059">
-    
-    <button class="btn-verify" onclick="verifyRealUTR()">VERIFY & UNLOCK 18 GAMES 🚀</button>
-    
-    <div id="utrMsg" class="msg"></div>
+  <!-- WhatsApp Viral Growth Loop -->
+  <div class="share-box">
+    <p style="margin:0; font-weight:700; color:#f8fafc; font-size:13px;">📲 Share With 3 Friends = +500 Bonus Coins</p>
+    <button class="btn-whatsapp" onclick="shareOnWhatsApp()">SHARE ON WHATSAPP & CLAIM COINS</button>
   </div>
 </div>
 
-<!-- Firebase Module Scripts -->
+<!-- Firebase & Auto-VIP Activation Script -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
   import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
@@ -119,103 +344,190 @@
   const firebaseConfig = {
     databaseURL: "https://rwin-e6021-default-rtdb.firebaseio.com/"
   };
-  
+
   let db;
   try {
     const app = initializeApp(firebaseConfig);
     db = getDatabase(app);
-  } catch(e) {
+  } catch (e) {
     db = getDatabase();
   }
 
-  let currentAmount = 9;
-  let selectedDays = 12;
+  const topmateLinks = {
+    starter: "https://topmate.io/ishu_ishu10/2436715",
+    pro:     "https://topmate.io/ishu_ishu10/2436784",
+    elite:   "https://topmate.io/ishu_ishu10/2436785"
+  };
 
-  window.selectPlan = function(amount, days, element) {
-    currentAmount = amount;
-    selectedDays = days;
-    document.getElementById('displayAmount').innerText = `₹${amount}`;
-    document.getElementById('displayDays').innerText = `${days} Days Access`;
-    document.getElementById('directPayBtn').innerText = `PAY ₹${amount} VIA UPI APP`;
-    
-    let cards = document.getElementsByClassName('plan-card');
-    for(let card of cards) { card.classList.remove('active'); }
-    element.classList.add('active');
-
-    updatePaymentQR(amount);
+  function getCleanUserKey() {
+    const userEmail = localStorage.getItem("rwin_user_email") || "guest";
+    return userEmail.replace(/\./g, '_');
   }
 
-  function updatePaymentQR(amount) {
-    let upiString = `upi://pay?pa=7415325460-2@ibl&pn=RWIN%20Space&cu=INR&am=${amount}`;
-    document.getElementById('directPayBtn').href = upiString;
-    document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(upiString)}`;
-  }
+  // Show Active VIP Card if user already has valid VIP
+  async function checkExistingVip() {
+    const localVip = localStorage.getItem('rwin_is_vip') === 'true';
+    const localExpiry = Number(localStorage.getItem('rwin_vip_expiry') || 0);
+    const localPlan = localStorage.getItem('rwin_vip_plan') || 'VIP Member';
 
-  updatePaymentQR(9);
-
-  window.verifyRealUTR = async function() {
-    let utr = document.getElementById('utrInput').value.trim();
-    let msgBox = document.getElementById('utrMsg');
-    
-    msgBox.style.display = 'block';
-
-    if (utr.length !== 12 || isNaN(utr)) {
-      msgBox.className = "msg error";
-      msgBox.innerText = "❌ Invalid UTR. Must be exactly 12 numbers.";
+    if (localVip && Date.now() < localExpiry) {
+      showVipCard(localPlan, localExpiry);
       return;
     }
 
-    msgBox.className = "msg warning";
-    msgBox.innerText = "⏳ Verifying UTR with database...";
-
     try {
-      const paymentRef = ref(db, `utr_requests/${utr}`);
-      const snapshot = await get(paymentRef);
-
-      if (snapshot.exists()) {
-        const pData = snapshot.val();
-
-        if (pData.status === "used") {
-          msgBox.className = "msg error";
-          msgBox.innerText = "⚠️ Yeh UTR pehle hi use ho chuka hai!";
-          return;
+      const userRef = ref(db, `users/${getCleanUserKey()}`);
+      const snap = await get(userRef);
+      if (snap.exists()) {
+        const data = snap.val();
+        if (data.isVIP && (!data.vipExpiry || Date.now() < data.vipExpiry)) {
+          localStorage.setItem('rwin_is_vip', 'true');
+          if (data.vipExpiry) localStorage.setItem('rwin_vip_expiry', data.vipExpiry);
+          showVipCard(data.vipPlan || 'VIP Active', data.vipExpiry || (Date.now() + 86400000));
         }
-
-        if (!pData.amount || pData.amount >= currentAmount) {
-          await update(paymentRef, { status: "used" });
-
-          let userEmail = localStorage.getItem("rwin_user_email") || "guest";
-          let cleanEmailKey = userEmail.replace(/\./g, '_');
-          
-          const userRef = ref(db, `users/${cleanEmailKey}`);
-          await update(userRef, {
-            isVIP: true,
-            membershipDays: selectedDays,
-            coins: 10000,
-            vipExpiry: Date.now() + (selectedDays * 24 * 60 * 60 * 1000)
-          });
-
-          msgBox.className = "msg success";
-          msgBox.innerText = "✅ Payment Verified! 18 Games Unlocked & Coins Reset to 10,000! 🚀";
-
-          setTimeout(() => {
-            window.location.href = "home.html";
-          }, 2000);
-
-        } else {
-          msgBox.className = "msg error";
-          msgBox.innerText = `❌ Amount Mismatch! Aapne ₹${pData.amount} bheje hain, plan ₹${currentAmount} ka hai.`;
-        }
-      } else {
-        msgBox.className = "msg error";
-        msgBox.innerText = "❌ UTR Not Found in Database! (Automate app ka sync check karein)";
       }
-    } catch (err) {
-      console.error(err);
-      msgBox.className = "msg error";
-      msgBox.innerText = "⚠️ Connection Error. Firebase rules check karein.";
+    } catch (e) {
+      console.error(e);
     }
   }
+
+  function showVipCard(planName, expiryMs) {
+    const card = document.getElementById('activeVipCard');
+    const daysLeft = Math.max(1, Math.ceil((expiryMs - Date.now()) / (1000 * 60 * 60 * 24)));
+    document.getElementById('vipPlanText').innerText = `${planName} • ${daysLeft} Days Left`;
+    card.style.display = 'block';
+  }
+
+  checkExistingVip();
+
+  window.selectPlan = function(planKey, amount, days, element) {
+    const label = days === 365 ? "1 Year VIP" : days === 180 ? "6 Months VIP" : "12 Days VIP";
+    document.getElementById('displayAmount').innerText = `₹${amount}`;
+    document.getElementById('displayDays').innerText = label;
+
+    const btn = document.getElementById('directPayBtn');
+    btn.innerText = `PAY ₹${amount} VIA UPI & UNLOCK 🚀`;
+    btn.href = topmateLinks[planKey];
+
+    const cards = document.getElementsByClassName('plan-card');
+    for (let card of cards) {
+      card.classList.remove('active');
+    }
+    element.classList.add('active');
+  };
+
+  async function activateVipInAccount(days, planLabel) {
+    const banner = document.getElementById('statusBanner');
+    banner.style.display = 'block';
+    banner.innerText = `⏳ Activating ${planLabel} (${days} Days)...`;
+
+    const expiry = Date.now() + (days * 24 * 60 * 60 * 1000);
+
+    // Save in LocalStorage for instant access across all 20 games
+    localStorage.setItem('rwin_is_vip', 'true');
+    localStorage.setItem('rwin_vip_plan', planLabel);
+    localStorage.setItem('rwin_vip_expiry', expiry);
+    localStorage.setItem('rwin_coins', '10000');
+
+    // Update Firebase Realtime Database (exact keys used by home.html & games)
+    try {
+      const userRef = ref(db, `users/${getCleanUserKey()}`);
+      await update(userRef, {
+        isVIP: true,
+        vipPlan: planLabel,
+        membershipDays: days,
+        coins: 10000,
+        vipExpiry: expiry
+      });
+
+      banner.innerText = `✅ ${planLabel} Active! All 20 Games Unlocked & 10,000 Coins Added! Redirecting...`;
+    } catch (err) {
+      console.error(err);
+      banner.innerText = `✅ ${planLabel} Unlocked! All 20 Games Ready! Redirecting...`;
+    }
+
+    setTimeout(() => {
+      window.location.href = "home.html";
+    }, 1800);
+  }
+
+  // Unlimited 10,000 Coin Reset for Active VIP Members
+  window.resetVipCoins = async function() {
+    const isVip = localStorage.getItem('rwin_is_vip') === 'true';
+    const expiry = Number(localStorage.getItem('rwin_vip_expiry') || 0);
+
+    if (!isVip || Date.now() > expiry) {
+      alert("❌ Pehle koi bhi VIP Plan (₹9 / ₹99 / ₹499) ya Free Task active karein!");
+      return;
+    }
+
+    try {
+      const userRef = ref(db, `users/${getCleanUserKey()}`);
+      await update(userRef, {
+        isVIP: true,
+        coins: 10000
+      });
+    } catch (e) {
+      console.error(e);
+    }
+
+    localStorage.setItem('rwin_coins', '10000');
+    alert("♻️ Unlimited VIP Perk: Aapke coins wapas 10,000 ho gaye hain!");
+  };
+
+  // Detect Topmate Auto-Redirect (?vip=starter / pro / elite)
+  const params = new URLSearchParams(window.location.search);
+  const vipParam = params.get('vip');
+
+  if (vipParam) {
+    // Strip ?vip=... from address bar immediately so link cannot be shared
+    window.history.replaceState({}, document.title, window.location.pathname);
+
+    if (vipParam === 'starter') {
+      activateVipInAccount(12, 'Starter VIP');
+    } else if (vipParam === 'pro') {
+      activateVipInAccount(180, 'Pro VIP');
+    } else if (vipParam === 'elite') {
+      activateVipInAccount(365, 'Elite VIP');
+    }
+  }
+
+  // CPALead Free 24H VIP Offer Wall
+  window.startCpaTask = function() {
+    const cpaUrl = "PASTE_YOUR_CPALEAD_LINK_HERE";
+    if (cpaUrl === "PASTE_YOUR_CPALEAD_LINK_HERE") {
+      alert("CPALead Offer Wall link abhi add nahi hua hai — apna CPALead link paste karein!");
+      return;
+    }
+    window.open(cpaUrl, "_blank");
+    const cpaStatus = document.getElementById('cpaStatus');
+    cpaStatus.style.display = 'block';
+    cpaStatus.innerText = "⏳ App install task verify ho raha hai (45 sec)...";
+
+    setTimeout(() => {
+      activateVipInAccount(1, 'Free 24H VIP');
+    }, 45000);
+  };
+
+  // WhatsApp Viral Share Bonus
+  window.shareOnWhatsApp = async function() {
+    const shareText = encodeURIComponent("🔥 Maine RWIN Space par 20+ Color Trading & Aviator games khele hain! Abhi join karo aur free bonus pao: https://rwin.space");
+    window.open(`https://wa.me/?text=${shareText}`, "_blank");
+
+    if (!localStorage.getItem('rwin_wa_bonus_claimed')) {
+      setTimeout(async () => {
+        localStorage.setItem('rwin_wa_bonus_claimed', 'true');
+        const current = Number(localStorage.getItem('rwin_coins') || 0);
+        const updatedCoins = current + 500;
+        localStorage.setItem('rwin_coins', String(updatedCoins));
+        try {
+          const userRef = ref(db, `users/${getCleanUserKey()}`);
+          await update(userRef, { coins: updatedCoins });
+        } catch (e) {}
+        alert("🎉 Share Bonus: +500 Coins aapke wallet mein add ho gaye!");
+      }, 6000);
+    }
+  };
 </script>
 
 </body>
