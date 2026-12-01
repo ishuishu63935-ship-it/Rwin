@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Chicken Road Cross - VIP Arena</title>
+<title>Chicken Road Pro - RWIN VIP Arena</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -16,48 +16,144 @@
   --border-color: #1e293b;
 }
 
-* { -webkit-user-select: none; user-select: none; box-sizing: border-box; }
-body { margin: 0; padding: 0; background: var(--bg-dark); font-family: 'Poppins', sans-serif; color: #fff; overflow-x: hidden; }
+* { -webkit-user-select: none; user-select: none; box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg-dark); font-family: 'Poppins', sans-serif; color: #fff; overflow-x: hidden; display: flex; justify-content: center; }
 
-.container { max-width: 480px; margin: 0 auto; background: var(--card-bg); min-height: 100vh; padding: 12px; }
+.container { width: 100%; max-width: 480px; background: var(--card-bg); min-height: 100vh; padding: 12px 12px 76px 12px; display: flex; flex-direction: column; gap: 10px; }
 
-.header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
-.back-btn { padding: 6px 12px; background: var(--border-color); color: var(--neon-blue); border: 1px solid var(--neon-blue); border-radius: 8px; text-decoration: none; font-size: 11px; font-weight: 700; }
-.bal-pill { background: #1e1b4b; border: 1px solid var(--neon-gold); border-radius: 20px; padding: 4px 12px; font-weight: 800; color: var(--neon-gold); font-size: 13px; }
+.header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #111827; border-radius: 12px; border: 1px solid rgba(0,229,255,0.2); }
+.back-btn { padding: 6px 12px; background: #192236; color: var(--neon-blue); border: 1px solid var(--neon-blue); border-radius: 8px; text-decoration: none; font-size: 12px; font-weight: 700; }
+.bal-pill { display: flex; align-items: center; gap: 8px; background: #1e1b4b; border: 1px solid var(--neon-gold); border-radius: 10px; padding: 5px 10px; font-weight: 800; color: var(--neon-gold); font-size: 13px; }
+.reset-btn { background: rgba(245, 158, 11, 0.2); border: 1px solid var(--neon-gold); color: var(--neon-gold); font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; cursor: pointer; }
 
-.road-arena { background: #02040a; border: 2px solid var(--border-color); border-radius: 18px; padding: 14px; margin: 12px 0; display: flex; flex-direction: column-reverse; gap: 8px; }
+/* Difficulty Selector */
+.diff-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.diff-btn { background: #070b14; border: 1.5px solid var(--border-color); color: #94a3b8; padding: 7px; border-radius: 10px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; }
+.diff-btn.active { border-color: var(--neon-blue); color: #fff; background: rgba(0, 229, 255, 0.14); }
 
-.step-lane { height: 42px; background: #0f172a; border: 1px solid var(--border-color); border-radius: 10px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12px; font-weight: 800; transition: all 0.2s; }
-.step-lane.active { border-color: var(--neon-gold); background: rgba(245, 158, 11, 0.15); box-shadow: 0 0 10px rgba(245, 158, 11, 0.3); }
-.step-lane.passed { border-color: var(--neon-green); background: rgba(16, 185, 129, 0.15); }
-.step-lane.crashed { border-color: var(--neon-red); background: rgba(239, 68, 68, 0.2); }
+/* Highway Asphalt Arena */
+.road-arena { background: #0b0f17; border: 2px solid #334155; border-radius: 18px; padding: 10px; display: flex; flex-direction: column-reverse; gap: 6px; position: relative; overflow: hidden; box-shadow: inset 0 0 25px rgba(0,0,0,0.9); }
 
-.controls-card { background: #04060d; border: 1px solid var(--border-color); border-radius: 16px; padding: 14px; text-align: center; }
+@keyframes trafficDrive {
+  0% { transform: translateX(-60px); }
+  100% { transform: translateX(460px); }
+}
+@keyframes chickenHop {
+  0% { transform: scale(0.8); }
+  50% { transform: scale(1.25) translateY(-4px); }
+  100% { transform: scale(1); }
+}
+
+.step-lane {
+  height: 44px;
+  background: #141a24;
+  border-top: 1px dashed rgba(255,255,255,0.16);
+  border-bottom: 1px dashed rgba(255,255,255,0.16);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 800;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s;
+}
+.step-lane.active { border: 1.5px solid var(--neon-gold); background: rgba(245, 158, 11, 0.14); box-shadow: 0 0 14px rgba(245, 158, 11, 0.25); }
+.step-lane.passed { border: 1.5px solid var(--neon-green); background: rgba(16, 185, 129, 0.15); }
+.step-lane.crashed { border: 1.5px solid var(--neon-red); background: rgba(239, 68, 68, 0.28); }
+
+.mult-pad { background: #1e293b; border: 1px solid #475569; padding: 3px 9px; border-radius: 20px; font-size: 11px; color: #fbbf24; z-index: 2; }
+.step-lane.passed .mult-pad { background: #10b981; color: #022c22; border-color: #34d399; }
+
+.traffic-car { position: absolute; left: 0; font-size: 20px; opacity: 0.75; pointer-events: none; animation: trafficDrive linear infinite; z-index: 1; }
+.chicken-avatar { font-size: 22px; z-index: 3; animation: chickenHop 0.25s ease-out; }
+
+/* Inline Result Banner */
+.result-banner { display: none; padding: 10px 14px; border-radius: 12px; text-align: center; font-size: 13px; font-weight: 800; }
+.res-win { background: rgba(16, 185, 129, 0.18); border: 1.5px solid #10b981; color: #34d399; }
+.res-loss { background: rgba(239, 68, 68, 0.18); border: 1.5px solid #ef4444; color: #fca5a5; }
+
+.controls-card { background: #070b14; border: 1px solid var(--border-color); border-radius: 16px; padding: 12px; text-align: center; }
 .chip-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
-.chip { padding: 6px 14px; background: #1e293b; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; color: #94a3b8; }
-.chip.active { background: var(--neon-gold); color: #000; }
+.chip { padding: 7px 14px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer; color: #cbd5e1; }
+.chip.active { background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; border-color: #fbbf24; }
 
-.main-btn { width: 100%; padding: 14px; border-radius: 14px; border: none; font-weight: 900; font-size: 16px; cursor: pointer; text-transform: uppercase; }
-.btn-start { background: linear-gradient(135deg, var(--neon-gold), #d97706); color: #000; box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); }
-.btn-step { background: linear-gradient(135deg, var(--neon-blue), #0284c7); color: #000; margin-bottom: 8px; box-shadow: 0 0 15px rgba(0, 229, 255, 0.3); }
-.btn-cashout { background: linear-gradient(135deg, var(--neon-green), #047857); color: #fff; box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); }
+.main-btn { width: 100%; padding: 14px; border-radius: 14px; border: none; font-weight: 900; font-size: 15px; cursor: pointer; text-transform: uppercase; }
+.btn-start { background: linear-gradient(135deg, var(--neon-gold), #d97706); color: #000; box-shadow: 0 4px 18px rgba(245, 158, 11, 0.4); }
+.btn-step { background: linear-gradient(135deg, var(--neon-blue), #0284c7); color: #000; margin-bottom: 8px; box-shadow: 0 4px 15px rgba(0, 229, 255, 0.35); }
+.btn-cashout { background: linear-gradient(135deg, var(--neon-green), #047857); color: #fff; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    height: 60px;
+    background: rgba(8, 12, 24, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(0, 229, 255, 0.25);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+    z-index: 999;
+    padding: 4px 0;
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: #94a3b8;
+    font-size: 10px;
+    font-weight: 700;
+    gap: 2px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .nav-item span.ico { font-size: 17px; line-height: 1; }
+  .nav-item.active, .nav-item:active { color: #00e5ff; }
+  .nav-item.vip-highlight { color: #fbbf24; }
+
 </style>
 </head>
 <body>
 
 <div class="container">
   <div class="header">
-    <a href="../game.html" class="back-btn">⬅️ Hub</a>
-    <div class="bal-pill">💰 <span id="balTxt">₹10,000</span></div>
+    <a href="../home.html" class="back-btn">⬅ Hub</a>
+    <div class="bal-pill">
+      <span>💰 <span id="balTxt">₹10,000</span></span>
+      <button class="reset-btn" onclick="resetBalance()">♻️ Reset</button>
+    </div>
   </div>
 
+  <!-- Difficulty Selector -->
+  <div class="diff-row">
+    <button class="diff-btn active" onclick="setDifficulty('easy', this)">🟢 EASY (1.2x–4x)</button>
+    <button class="diff-btn" onclick="setDifficulty('med', this)">🟡 MED (1.4x–8x)</button>
+    <button class="diff-btn" onclick="setDifficulty('hard', this)">🔴 HARD (1.8x–18x)</button>
+  </div>
+
+  <!-- Highway Lanes -->
   <div class="road-arena" id="roadGrid"></div>
 
+  <!-- Inline Result Banner -->
+  <div id="resultBanner" class="result-banner"></div>
+
+  <!-- Controls -->
   <div class="controls-card">
     <div class="chip-row" id="chipRow">
       <span class="chip active" onclick="setChip(100, this)">₹100</span>
       <span class="chip" onclick="setChip(500, this)">₹500</span>
       <span class="chip" onclick="setChip(1000, this)">₹1,000</span>
+      <span class="chip" onclick="setChip(5000, this)">₹5,000</span>
     </div>
 
     <div id="gameActions">
@@ -65,6 +161,14 @@ body { margin: 0; padding: 0; background: var(--bg-dark); font-family: 'Poppins'
     </div>
   </div>
 </div>
+
+<!-- Bottom Navigation Bar -->
+<nav class="bottom-nav">
+  <a href="../home.html" class="nav-item"><span class="ico">🏠</span><span>Home</span></a>
+  <a href="aviator.html" class="nav-item"><span class="ico">✈️</span><span>Aviator</span></a>
+  <a href="andarbahar.html" class="nav-item"><span class="ico">🎴</span><span>Andar Bahar</span></a>
+  <a href="../wallet.html" class="nav-item vip-highlight"><span class="ico">👑</span><span>VIP Pass</span></a>
+</nav>
 
 <script>
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -79,31 +183,70 @@ function playSound(type) {
     osc.connect(gain); gain.connect(audioCtx.destination);
 
     if (type === 'step') {
-      osc.frequency.setValueAtTime(600, now);
-      gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
-      osc.start(now); osc.stop(now + 0.05);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(780, now + 0.07);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc.start(now); osc.stop(now + 0.07);
     } else if (type === 'crash') {
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now);
-      gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-      osc.start(now); osc.stop(now + 0.25);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(40, now + 0.35);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.start(now); osc.stop(now + 0.35);
     } else if (type === 'win') {
-      osc.frequency.setValueAtTime(523, now); osc.frequency.setValueAtTime(659, now + 0.1);
-      gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-      osc.start(now); osc.stop(now + 0.25);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.09);
+      osc.frequency.setValueAtTime(783.99, now + 0.18);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.start(now); osc.stop(now + 0.35);
     }
   } catch(e) {}
 }
 
-let bal = parseInt(localStorage.getItem('rwin_balance') || '10000');
+let bal = parseInt(localStorage.getItem('rwin_balance') || localStorage.getItem('rwin_coins') || '10000');
 let chip = 100;
 let currentStep = 0;
 let gameState = 'IDLE';
+let difficulty = 'easy';
 
-const multipliers = [1.2, 1.5, 2.0, 3.0, 5.0];
+const modes = {
+  easy: { mults: [1.20, 1.50, 2.00, 2.80, 4.00, 6.00], baseSafe: 0.84, drop: 0.04 },
+  med:  { mults: [1.40, 2.00, 3.00, 4.50, 6.50, 9.50], baseSafe: 0.74, drop: 0.05 },
+  hard: { mults: [1.80, 3.20, 5.80, 10.0, 15.0, 25.0], baseSafe: 0.60, drop: 0.06 }
+};
+const carIcons = ['🏎️', '🚕', '🚙', '🚓', '🚐', '🚒'];
 
 function sync() {
   localStorage.setItem('rwin_balance', bal.toString());
+  localStorage.setItem('rwin_coins', bal.toString());
   document.getElementById('balTxt').innerText = "₹" + bal.toLocaleString();
+}
+
+function resetBalance() {
+  if (gameState !== 'IDLE') return;
+  bal = 10000;
+  sync();
+  showBanner("♻️ VIP Unlimited Reset: Balance restored to ₹10,000!", true);
+}
+
+function showBanner(msg, isWin) {
+  const b = document.getElementById('resultBanner');
+  b.className = 'result-banner ' + (isWin ? 'res-win' : 'res-loss');
+  b.innerText = msg;
+  b.style.display = 'block';
+}
+
+function setDifficulty(mode, el) {
+  if (gameState !== 'IDLE') return;
+  difficulty = mode;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderRoad();
 }
 
 function setChip(amt, el) {
@@ -115,46 +258,75 @@ function setChip(amt, el) {
 
 function renderRoad() {
   const container = document.getElementById('roadGrid');
+  const mults = modes[difficulty].mults;
   container.innerHTML = '';
-  for (let i = 0; i < 5; i++) {
+
+  for (let i = 0; i < 6; i++) {
     let lane = document.createElement('div');
-    lane.className = `step-lane ${i === currentStep && gameState === 'PLAYING' ? 'active' : ''} ${i < currentStep ? 'passed' : ''}`;
+    const isPassed = i < currentStep;
+    const isNext = (i === currentStep && gameState === 'PLAYING');
+    lane.className = `step-lane ${isNext ? 'active' : ''} ${isPassed ? 'passed' : ''}`;
     lane.id = `lane-${i}`;
+
+    const carSpeed = (2.2 + (i % 3) * 0.7).toFixed(1);
+    const carDelay = (i * 0.45).toFixed(2);
+    const trafficHtml = !isPassed ? `<span class="traffic-car" style="animation-duration:${carSpeed}s; animation-delay:-${carDelay}s;">${carIcons[i]}</span>` : '';
+
+    let rightStatus = `<span style="color:#64748b; z-index:2;">LANE ${i + 1}</span>`;
+    if (isPassed && i === currentStep - 1) {
+      rightStatus = `<span class="chicken-avatar">🐔</span>`;
+    } else if (isPassed) {
+      rightStatus = `<span style="color:#34d399; z-index:2;">✅ SAFE</span>`;
+    } else if (isNext) {
+      rightStatus = `<span style="color:#fbbf24; z-index:2;">🎯 HOP HERE</span>`;
+    }
+
     lane.innerHTML = `
-      <span>STEP ${i + 1} (${multipliers[i]}X)</span>
-      <span>${i < currentStep ? '🐔 SAFE' : (i === currentStep && gameState === 'PLAYING' ? '❓ NEXT' : '🚘 RISK')}</span>
+      ${trafficHtml}
+      <span class="mult-pad">${mults[i].toFixed(2)}X</span>
+      ${rightStatus}
     `;
     container.appendChild(lane);
   }
 }
 
 function startGame() {
-  if (bal < chip) return alert("Low balance!");
+  if (bal < chip) {
+    showBanner("⚠️ Low balance! Tap ♻️ Reset at top to get ₹10,000.", false);
+    return;
+  }
   bal -= chip;
   sync();
+  document.getElementById('resultBanner').style.display = 'none';
 
   gameState = 'PLAYING';
   currentStep = 0;
   renderRoad();
-
   updateButtons();
 }
 
 function updateButtons() {
   const actions = document.getElementById('gameActions');
-  let currentMulti = multipliers[currentStep];
-  let winEst = Math.floor(chip * currentMulti);
+  const mults = modes[difficulty].mults;
+  let nextMulti = mults[currentStep];
 
-  actions.innerHTML = `
-    <button class="main-btn btn-step" onclick="takeStep()">CROSS LANE 🐔 STEP ${currentStep + 1}</button>
-    <button class="main-btn btn-cashout" onclick="cashout()">CASHOUT ₹${winEst} (${currentMulti}X)</button>
-  `;
+  if (currentStep === 0) {
+    actions.innerHTML = `
+      <button class="main-btn btn-step" onclick="takeStep()">HOP TO LANE 1 🐔 (${nextMulti.toFixed(2)}X)</button>
+    `;
+  } else {
+    let winEst = Math.floor(chip * mults[currentStep - 1]);
+    actions.innerHTML = `
+      <button class="main-btn btn-step" onclick="takeStep()">HOP TO LANE ${currentStep + 1} 🐔 (${nextMulti.toFixed(2)}X)</button>
+      <button class="main-btn btn-cashout" onclick="cashout()">CASHOUT ₹${winEst.toLocaleString()} (${mults[currentStep - 1].toFixed(2)}X)</button>
+    `;
+  }
 }
 
 function takeStep() {
   if (gameState !== 'PLAYING') return;
-
-  let safeChance = 0.8 - (currentStep * 0.1);
+  const cfg = modes[difficulty];
+  let safeChance = cfg.baseSafe - (currentStep * cfg.drop);
   let isSafe = Math.random() < safeChance;
 
   if (isSafe) {
@@ -162,32 +334,34 @@ function takeStep() {
     currentStep++;
     renderRoad();
 
-    if (currentStep >= 5) {
-      let winAmt = Math.floor(chip * multipliers[4]);
+    if (currentStep >= 6) {
+      let winAmt = Math.floor(chip * cfg.mults[5]);
       bal += winAmt;
       sync();
       playSound('win');
-      alert(`🏆 PERFECT ROAD CROSSING!\nYou Won ₹${winAmt}!`);
+      showBanner(`🏆 HIGHWAY CLEARED! You Won +₹${winAmt.toLocaleString()}!`, true);
       resetGame();
     } else {
       updateButtons();
     }
   } else {
     playSound('crash');
-    document.getElementById(`lane-${currentStep}`).classList.add('crashed');
-    document.getElementById(`lane-${currentStep}`).lastElementChild.innerText = '💥 CRASH!';
-    alert("💥 OH NO! Chicken was hit by a car.");
+    const failedLane = document.getElementById(`lane-${currentStep}`);
+    failedLane.classList.add('crashed');
+    failedLane.lastElementChild.innerHTML = '<span style="color:#fca5a5; z-index:3;">💥 HIT!</span>';
+    showBanner(`💥 CRASHED ON LANE ${currentStep + 1}! Better luck next run.`, false);
     resetGame();
   }
 }
 
 function cashout() {
-  if (gameState !== 'PLAYING' || currentStep === 0) return alert("Take at least 1 step!");
-  let winAmt = Math.floor(chip * multipliers[currentStep - 1]);
+  if (gameState !== 'PLAYING' || currentStep === 0) return;
+  const mults = modes[difficulty].mults;
+  let winAmt = Math.floor(chip * mults[currentStep - 1]);
   bal += winAmt;
   sync();
   playSound('win');
-  alert(`🎉 CASHOUT SUCCESSFUL!\nYou Won ₹${winAmt}!`);
+  showBanner(`🎉 CASHED OUT AT LANE ${currentStep}! Won +₹${winAmt.toLocaleString()}!`, true);
   resetGame();
 }
 
@@ -195,7 +369,7 @@ function resetGame() {
   gameState = 'IDLE';
   currentStep = 0;
   document.getElementById('gameActions').innerHTML = `<button class="main-btn btn-start" onclick="startGame()">START CROSSING 🐔</button>`;
-  renderRoad();
+  setTimeout(renderRoad, 700);
 }
 
 renderRoad();
