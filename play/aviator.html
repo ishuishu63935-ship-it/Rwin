@@ -127,6 +127,40 @@
   .nav-item.active, .nav-item:active { color: #00e5ff; }
   .nav-item.vip-highlight { color: #fbbf24; }
 
+
+/* === RWIN MAFIA SYNDICATE OVERLAY === */
+body {
+  background: radial-gradient(circle at 20% 0%, rgba(220, 38, 38, 0.16), transparent 42%),
+              radial-gradient(circle at 85% 10%, rgba(234, 179, 8, 0.12), transparent 40%),
+              #050507 !important;
+}
+.app-shell, .game-container {
+  background: linear-gradient(180deg, #0b0c12 0%, #050507 100%) !important;
+  border-left: 1px solid rgba(234, 179, 8, 0.15);
+  border-right: 1px solid rgba(234, 179, 8, 0.15);
+}
+.top-nav, .top-bar {
+  background: rgba(12, 13, 20, 0.94) !important;
+  border-color: rgba(234, 179, 8, 0.3) !important;
+}
+.back-btn, .hub-btn {
+  background: rgba(220, 38, 38, 0.15) !important;
+  color: #fca5a5 !important;
+  border-color: rgba(220, 38, 38, 0.45) !important;
+}
+.bal-pill, .wallet-pill {
+  background: linear-gradient(135deg, #1a0b0e, #291216) !important;
+  border-color: #eab308 !important;
+}
+.bottom-nav {
+  background: rgba(8, 9, 14, 0.97) !important;
+  border-top-color: rgba(234, 179, 8, 0.28) !important;
+}
+.controls-card, .bet-panel, .lobby-card {
+  background: #0c0e16 !important;
+  border-color: rgba(234, 179, 8, 0.18) !important;
+}
+
 </style>
 </head>
 <body>
@@ -331,44 +365,4 @@
         osc.frequency.setValueAtTime(240, now);
         osc.frequency.exponentialRampToValueAtTime(520, now + 0.25);
         gain.gain.setValueAtTime(0.1, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.start(now);
-        osc.stop(now + 0.25);
-      }
-    } catch (e) {}
-  }
-
-  // History Strip
-  let historyList = [2.45, 1.18, 8.90, 1.64, 3.12, 14.50, 1.05, 4.20];
-  function renderHistory() {
-    const bar = document.getElementById('historyBar');
-    bar.innerHTML = historyList.map(val => {
-      const cls = val >= 10 ? 'hist-high' : (val >= 2 ? 'hist-mid' : 'hist-low');
-      return `<span class="hist-pill ${cls}">${val.toFixed(2)}x</span>`;
-    }).join('');
-  }
-  renderHistory();
-
-  // Dual Bet State
-  const slots = [
-    { status: 'IDLE', amount: 100 },
-    { status: 'IDLE', amount: 200 }
-  ];
-
-  function getInputAmount(idx) {
-    let val = parseInt(document.getElementById(`betInput${idx}`).value);
-    if (isNaN(val) || val < 10) val = 10;
-    return val;
-  }
-
-  function adjustBet(idx, delta) {
-    if (slots[idx].status !== 'IDLE') return;
-    let current = getInputAmount(idx) + delta;
-    if (current < 10) current = 10;
-    document.getElementById(`betInput${idx}`).value = current;
-    slots[idx].amount = current;
-    renderSlotButton(idx);
-  }
-
-  function setBet(idx, val) {
-    if (s
+        gain.gain.exponentialRampToValueAtTime
