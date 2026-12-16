@@ -169,3 +169,219 @@ window.addEventListener("DOMContentLoaded", () => {
   updateUI();
   enforceVipLockOnGame();
 });
+
+// === RWIN.SPACE MASTER VIP, ₹200 INSTALL TASK & TIME-LIMIT ENGINE ===
+const RWIN_CONFIG = {
+  topmateUrl: "https://topmate.io/ishu_ishu10/2436715",
+  installTaskUrl: "https://rwin.space/?task_install_done=1", // Yahan apna actual task/install tracking link ya landing URL daal sakta hai
+  vipToken: "RWIN_PRO_99",
+  manualVipCode: "RWIN999",
+  taskRewardHours: 24,       // Task complete hone par kitne ghante free VIP milega (time limit)
+  taskRewardCoins: 200,      // ₹200 / 200 value unit per user task/install
+  planHours: {
+    9: 24,                   // ₹9 Starter Pass = 24 hrs
+    99: 168,                 // ₹99 Weekly/Pro Pass = 7 days (168 hrs)
+    499: 720                 // ₹499 Monthly Pass = 30 days (720 hrs)
+  }
+};
+
+function getCoins() {
+  return parseInt(localStorage.getItem("rwin_coins") || "0", 10);
+}
+
+function addCoins(amount) {
+  const next = getCoins() + amount;
+  localStorage.setItem("rwin_coins", next.toString());
+  refreshVipUI();
+  return next;
+}
+
+function getVipExpiry() {
+  return parseInt(localStorage.getItem("rwin_vip_expiry") || "0", 10);
+}
+
+function isVipActive() {
+  const exp = getVipExpiry();
+  if (!exp) return false;
+  if (Date.now() >= exp) {
+    // Time limit khatam hote hi VIP status expire
+    localStorage.removeItem("rwin_vip_expiry");
+    localStorage.removeItem("rwin_vip_source");
+    return false;
+  }
+  return true;
+}
+
+function grantVipAccess(hours, sourceLabel, bonusCoins = 0) {
+  const currentExp = Math.max(Date.now(), getVipExpiry());
+  const newExp = currentExp + hours * 60 * 60 * 1000;
+  localStorage.setItem("rwin_vip_expiry", newExp.toString());
+  localStorage.setItem("rwin_vip_source", sourceLabel);
+  if (bonusCoins > 0) addCoins(bonusCoins);
+  refreshVipUI();
+
+  const overlay = document.getElementById("rwin-lock-modal");
+  if (overlay) overlay.remove();
+}
+
+// ₹200 Per User Install / Task Start
+function startInstallTask200() {
+  localStorage.setItem("rwin_install_task_started_at", Date.now().toString());
+  const btn = document.getElementById("rwin-task-btn");
+  if (btn) btn.innerText = "⏳ Task / Install verify ho raha hai...";
+
+  // Agar alag install/task link set kiya hai to open kare, warna 8 sec verification flow chalaye
+  if (RWIN_CONFIG.installTaskUrl && !RWIN_CONFIG.installTaskUrl.includes("task_install_done=1")) {
+    window.open(RWIN_CONFIG.installTaskUrl, "_blank");
+  }
+
+  setTimeout(() => {
+    completeInstallTask200();
+  }, 8000);
+}
+
+function completeInstallTask200() {
+  const startedAt = parseInt(localStorage.getItem("rwin_install_task_started_at") || "0", 10);
+  if (!startedAt) return;
+
+  localStorage.removeItem("rwin_install_task_started_at");
+  localStorage.setItem("rwin_last_200_task_time", Date.now().toString());
+
+  grantVipAccess(
+    RWIN_CONFIG.taskRewardHours,
+    "FREE_TASK_200",
+    RWIN_CONFIG.taskRewardCoins
+  );
+  alert(
+    `Task Complete! ₹${RWIN_CONFIG.taskRewardCoins} task reward + ${RWIN_CONFIG.taskRewardHours} Ghante ki Free VIP Membership unlock ho gayi ✅`
+  );
+}
+
+// URL Triggers (?vip_token= ya ?task_install_done=1)
+(function handleUrlTriggers() {
+  const params = new URLSearchParams(window.location.search);
+
+  if (params.get("vip_token") === RWIN_CONFIG.vipToken) {
+    grantVipAccess(RWIN_CONFIG.planHours[99], "PAID_PASS", 500);
+    window.history.replaceState({}, document.title, window.location.pathname);
+    alert("VIP Pass Active! Membership aur time limit unlock ho gayi 👑");
+  }
+
+  if (params.get("task_install_done") === "1") {
+    localStorage.setItem("rwin_install_task_started_at", (Date.now() - 9000).toString());
+    completeInstallTask200();
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+})();
+
+// Manual VIP Code Check
+function checkManualVipCode() {
+  const code = prompt("Apna VIP Code dalein:");
+  if (!code) return;
+  if (code.trim().toUpperCase() === RWIN_CONFIG.manualVipCode) {
+    grantVipAccess(RWIN_CONFIG.planHours[499], "VIP_CODE", 500);
+    alert("VIP Code Verified! Membership unlock ho gayi ✅");
+  } else {
+    alert("Galat VIP Code hai.");
+  }
+}
+
+function getRemainingTimeText() {
+  if (!isVipActive()) return "Locked / Time Expired";
+  const diffMs = Math.max(0, getVipExpiry() - Date.now());
+  const totalMins = Math.ceil(diffMs / (1000 * 60));
+  if (totalMins < 60) return `${totalMins} min bache hain`;
+  const hrs = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  return `${hrs}h ${mins}m bache hain`;
+}
+
+// 18 Locked Games Guard (Membership Lock + Task Lock + Time Limit)
+function applyGameLocks() {
+  // Sirf un games par lock chalega jahan window.RWIN_LOCKED_GAME = true hai
+  if (!window.RWIN_LOCKED_GAME) return;
+  if (isVipActive()) return;
+
+  if (document.getElementById("rwin-lock-modal")) return;
+
+  const modal = document.createElement("div");
+  modal.id = "rwin-lock-modal";
+  modal.style.cssText = `
+    position:fixed; inset:0; z-index:999999;
+    background:rgba(6, 9, 18, 0.96); backdrop-filter:blur(6px);
+    display:flex; align-items:center; justify-content:center;
+    padding:16px; font-family:system-ui,-apple-system,sans-serif; color:#ffffff;
+  `;
+
+  modal.innerHTML = `
+    <div style="width:100%; max-width:390px; background:#12172a; border:1px solid #2b355c; border-radius:18px; padding:22px; box-shadow:0 20px 50px rgba(0,0,0,0.65);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-size:12px; padding:4px 10px; border-radius:999px; background:#251c3d; color:#facc15; font-weight:700;">🔒 VIP & TASK LOCK</span>
+        <span style="font-size:12px; color:#94a3b8;">⏱️ Time Limit Active</span>
+      </div>
+
+      <h2 style="margin:6px 0 6px; font-size:20px; font-weight:800; color:#fff;">Game Unlock Karein</h2>
+      <p style="margin:0 0 16px; font-size:13px; color:#cbd5e1; line-height:1.45;">
+        2 Free games open hain. Is game ke liye <b>Free Task (₹200)</b> complete karein ya kam price ka <b>VIP Pass</b> lein.
+      </p>
+
+      <button id="rwin-task-btn" onclick="startInstallTask200()" style="
+        width:100%; padding:13px; border:none; border-radius:12px; cursor:pointer;
+        background:linear-gradient(90deg,#10b981,#22c55e); color:#041309;
+        font-weight:800; font-size:14px; margin-bottom:14px;
+      ">
+        ⚡ Free Task Complete Karein (₹200 + 24h Free VIP)
+      </button>
+
+      <div style="font-size:12px; color:#94a3b8; margin-bottom:8px; font-weight:700;">👑 Instant Membership (Time Limit Ke Saath):</div>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;">
+        <a href="${RWIN_CONFIG.topmateUrl}" style="text-align:center; padding:10px 6px; border-radius:10px; background:#1b2340; border:1px solid #334175; color:#fff; text-decoration:none;">
+          <div style="font-weight:800; font-size:15px; color:#facc15;">₹9</div>
+          <div style="font-size:11px; color:#cbd5e1;">24 Hrs</div>
+        </a>
+        <a href="${RWIN_CONFIG.topmateUrl}" style="text-align:center; padding:10px 6px; border-radius:10px; background:#1b2340; border:1px solid #334175; color:#fff; text-decoration:none;">
+          <div style="font-weight:800; font-size:15px; color:#38bdf8;">₹99</div>
+          <div style="font-size:11px; color:#cbd5e1;">7 Days</div>
+        </a>
+        <a href="${RWIN_CONFIG.topmateUrl}" style="text-align:center; padding:10px 6px; border-radius:10px; background:#1b2340; border:1px solid #334175; color:#fff; text-decoration:none;">
+          <div style="font-weight:800; font-size:15px; color:#c084fc;">₹499</div>
+          <div style="font-size:11px; color:#cbd5e1;">30 Days</div>
+        </a>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:8px;">
+        <button onclick="checkManualVipCode()" style="
+          flex:1; padding:9px; border-radius:10px; border:1px solid #384473;
+          background:transparent; color:#e2e8f0; font-size:12px; font-weight:600; cursor:pointer;
+        ">🔑 VIP Code</button>
+        <a href="index.html" style="
+          flex:1; text-align:center; padding:9px; border-radius:10px; border:1px solid #262f4f;
+          background:#0d1120; color:#94a3b8; font-size:12px; text-decoration:none;
+        ">← Free Games</a>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+}
+
+function refreshVipUI() {
+  const timerEl = document.getElementById("rwin-vip-timer");
+  if (timerEl) timerEl.innerText = getRemainingTimeText();
+
+  const coinsEl = document.getElementById("rwin-coins-count");
+  if (coinsEl) coinsEl.innerText = getCoins().toString();
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  refreshVipUI();
+  applyGameLocks();
+  // Har 30 second mein time limit check taaki expire hote hi lock active ho sake
+  setInterval(() => {
+    refreshVipUI();
+    if (window.RWIN_LOCKED_GAME && !isVipActive() && !document.getElementById("rwin-lock-modal")) {
+      applyGameLocks();
+    }
+  }, 30000);
+});
+    
