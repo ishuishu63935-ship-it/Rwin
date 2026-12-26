@@ -1,206 +1,108 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>RWIN - Royal Arcade & Practice Hub</title>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="icon" type="image/png" href="images/rwin-logo.png">
-
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
-  body { background-color: #080b11; color: #ffffff; display: flex; justify-content: center; min-height: 100vh; }
-  .app-container { width: 100%; max-width: 480px; padding: 16px; padding-bottom: 95px; background: #0d111a; min-height: 100vh; box-shadow: 0 0 25px rgba(0, 0, 0, 0.6); }
-  .header { display: flex; justify-content: space-between; align-items: center; padding: 8px 0 18px 0; }
-  .logo { font-size: 28px; font-weight: 800; background: linear-gradient(90deg, #ffd700, #00e5ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 1.5px; }
-  .header-actions { display: flex; align-items: center; gap: 10px; }
-  .wallet-pill { background: #141a26; border: 1px solid rgba(255, 215, 0, 0.4); color: #ffd700; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; cursor: pointer; }
-  .profile-btn { width: 40px; height: 40px; border-radius: 50%; background: #161f30; border: 1.5px solid #00e5ff; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; }
-  
-  .welcome-banner { background: linear-gradient(135deg, #0072ff, #00c6ff); border-radius: 16px; padding: 18px; text-align: center; margin-bottom: 16px; box-shadow: 0 8px 20px rgba(0, 114, 255, 0.25); }
-  .welcome-banner h2 { font-size: 19px; font-weight: 800; margin-bottom: 4px; color: #fff; }
-  .welcome-banner p { font-size: 12px; color: rgba(255, 255, 255, 0.9); font-weight: 500; margin-bottom: 12px; }
-  .quick-play-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .quick-btn { padding: 10px; border-radius: 10px; border: none; font-weight: 700; font-size: 12px; cursor: pointer; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .btn-wingo { background: #0d111a; color: #ffd700; border: 1px solid #ffd700; }
-  .btn-aviator { background: #0d111a; color: #00e5ff; border: 1px solid #00e5ff; }
-
-  .card { background: #141a26; border: 1px solid #1e293b; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
-  .card-header { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700; color: #00e5ff; margin-bottom: 12px; border-bottom: 1px solid #1e293b; padding-bottom: 8px; }
-  .info-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 13px; }
-  .info-row:not(:last-child) { border-bottom: 1px dashed rgba(255, 255, 255, 0.06); }
-  .label { color: #94a3b8; }
-  .value { font-weight: 700; color: #f8fafc; }
-  .status-badge-active { background: rgba(16, 185, 129, 0.15); color: #10b981; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
-  .status-badge-inactive { background: rgba(239, 68, 68, 0.15); color: #ef4444; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
-
-  .btn-bonus { width: 100%; margin-top: 10px; padding: 11px; background: linear-gradient(90deg, #10b981, #059669); color: #fff; font-weight: 700; font-size: 13px; border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .btn-upgrade { width: 100%; margin-top: 10px; padding: 12px; background: linear-gradient(90deg, #FFD700, #FF8C00); color: #000; font-weight: 800; font-size: 13px; border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  
-  .ad-box { background: #111622; border: 1px dashed #263248; border-radius: 14px; padding: 10px; margin-bottom: 14px; text-align: center; }
-  .ad-tag { font-size: 9px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; display: block; }
-
-  .footer-text { text-align: center; font-size: 11px; color: #64748b; margin-top: 20px; }
-  .navbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #121824; border-top: 1px solid #1e293b; display: flex; justify-content: space-around; padding: 10px 0; z-index: 1000; }
-  .nav-item { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #64748b; font-size: 11px; font-weight: 600; gap: 3px; width: 25%; }
-  .nav-item.active { color: #00e5ff; }
-  .nav-icon { font-size: 19px; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RWIN — Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <div class="brand">RWIN</div>
+        <div id="userEmail" class="sub">Loading account...</div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <span id="vipBadge" class="badge-vip">Free Plan</span>
+        <button id="vipBtn" class="vip" type="button">Activate Starter VIP</button>
+        <button class="secondary" type="button" onclick="window.rwinLogout()">Logout</button>
+      </div>
+    </div>
 
-<div class="app-container">
-  <div class="header">
-    <div class="logo">RWIN</div>
-    <div class="header-actions">
-      <div class="wallet-pill" onclick="window.location.href='wallet.html'" id="topWalletPill">₹10,000</div>
-      <div class="profile-btn" onclick="window.location.href='profile.html'">👤</div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Virtual Balance</div>
+        <div id="balanceVal" class="stat-val">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Level</div>
+        <div id="levelVal" class="stat-val">1</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">XP</div>
+        <div id="xpVal" class="stat-val">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Membership Expiry</div>
+        <div id="expiryVal" class="stat-val" style="font-size:15px;">—</div>
+      </div>
+    </div>
+
+    <div class="games-grid">
+      <div class="game-card">
+        <div>
+          <h3>Color Trading</h3>
+          <p>Green, Red, ya Violet par virtual coins lagao aur multiplier check karo.</p>
+        </div>
+        <a class="btn" href="games/color-trading.html">Play</a>
+      </div>
+
+      <div class="game-card">
+        <div>
+          <h3>Aviator</h3>
+          <p>Curve badhne se pehle cashout karo warna crash ho jayega.</p>
+        </div>
+        <a class="btn" href="games/aviator.html">Play</a>
+      </div>
+
+      <div class="game-card">
+        <div>
+          <h3>Dice Roll</h3>
+          <p>Target number chuno aur roll ke hisab se payout lo.</p>
+        </div>
+        <a class="btn" href="games/dice.html">Play</a>
+      </div>
+
+      <div class="game-card">
+        <div>
+          <h3>Minesweeper</h3>
+          <p>Safe tiles kholo, mines se bacho, aur multiplier stack karo.</p>
+        </div>
+        <a class="btn" href="games/mines.html">Play</a>
+      </div>
+
+      <div class="game-card">
+        <div>
+          <h3>Lucky Spin Wheel</h3>
+          <p>Daily/practice spin se bonus coins aur XP kamao.</p>
+        </div>
+        <a class="btn" href="games/spin.html">Play</a>
+      </div>
+
+      <div class="game-card">
+        <div>
+          <h3>Chicken</h3>
+          <p>Step-by-step lane cross karo aur risk vs reward manage karo.</p>
+        </div>
+        <a class="btn" href="games/chicken.html">Play</a>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin-bottom:10px;">Recent Activity</h3>
+      <ul id="historyList" class="history-list"></ul>
     </div>
   </div>
 
-  <div class="welcome-banner">
-    <h2>👑 RWIN Royal Arcade</h2>
-    <p>Instant Browser Games • Zero Downloads</p>
-    <div class="quick-play-row">
-      <a href="play/color.html" class="quick-btn btn-wingo">🎨 Play WinGo 30s</a>
-      <a href="play/aviator.html" class="quick-btn btn-aviator">✈️ Play Aviator</a>
-    </div>
-  </div>
-
-  <!-- Ad Slot 1: 320x50 Banner (Free Users Only) -->
-  <div class="ad-box" id="bannerAdCard" style="display: none;">
-    <span class="ad-tag">Sponsored</span>
-    <div style="min-height: 50px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
-      <script>
-        atOptions = {
-          'key' : '139f71cb123e906385876b2b729184c5',
-          'format' : 'iframe',
-          'height' : 50,
-          'width' : 320,
-          'params' : {}
-        };
-      </script>
-      <script src="https://bicea.org/22/139f71cb123e906385876b2b729184c5"></script>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-header">
-      <span>📊 Your Progress</span>
-      <span id="homeMembershipBadge" style="color: #00e5ff; font-size: 12px;">FREE</span>
-    </div>
-    <div class="info-row"><span class="label">Player Level</span><span class="value" id="homeLevel">Level 1</span></div>
-    <div class="info-row"><span class="label">Experience (XP)</span><span class="value" id="homeXP">0 / 500</span></div>
-    <div class="info-row"><span class="label">Practice Coins</span><span class="value" id="homeBalance" style="color: #ffd700;">₹10,000</span></div>
-    
-    <!-- Ad Slot 2: Smartlink Reward Button -->
-    <button class="btn-bonus" onclick="claimSmartlinkBonus()">
-      🎁 Claim +₹2,000 Free Bonus Coins
-    </button>
-  </div>
-
-  <!-- Ad Slot 3: Native Banner (Free Users Only) -->
-  <div class="ad-box" id="nativeAdCard" style="display: none;">
-    <span class="ad-tag">Recommended For Gamers</span>
-    <script async="async" data-cfasync="false" src="https://bicea.org/21/da974e98abeef37a73e29cf3ea2e7e8a"></script>
-    <div id="container-da974e98abeef37a73e29cf3ea2e7e8a"></div>
-  </div>
-
-  <div class="card">
-    <div class="card-header"><span>💎 VIP Membership</span></div>
-    <div class="info-row"><span class="label">Current Plan</span><span class="value" id="homePlanName">Free Plan</span></div>
-    <div class="info-row"><span class="label">Ad-Free Status</span><span id="homePlanStatus" class="status-badge-inactive">ADS ACTIVE</span></div>
-    <div class="info-row"><span class="label">Validity</span><span class="value" id="homeDaysLeft">0 Days</span></div>
-
-    <button class="btn-upgrade" onclick="window.location.href='wallet.html'">
-      ⚡ Upgrade to VIP (Remove All Ads)
-    </button>
-  </div>
-
-  <div class="footer-text">
-    <p>© 2026 RWIN Practice Platform • Demo Virtual Coins Only</p>
-  </div>
-</div>
-
-<div class="navbar">
-  <a href="home.html" class="nav-item active"><span class="nav-icon">🏠</span><span>Home</span></a>
-  <a href="game.html" class="nav-item"><span class="nav-icon">🎮</span><span>Games</span></a>
-  <a href="wallet.html" class="nav-item"><span class="nav-icon">💰</span><span>Wallet</span></a>
-  <a href="profile.html" class="nav-item"><span class="nav-icon">👤</span><span>Profile</span></a>
-</div>
-
-<script type="module" src="script.js"></script>
-<script>
-  let adScriptsInjected = false;
-
-  // Ad Slots 4 & 5: Social Bar + Popunder (Loaded dynamically ONLY for Free users)
-  function injectFreeUserScripts() {
-    if (adScriptsInjected) return;
-    adScriptsInjected = true;
-
-    const socialBar = document.createElement('script');
-    socialBar.setAttribute('data-cfasync', 'false');
-    socialBar.src = 'https://bicea.org/14/bd5b072ee8f470473a6ccb8004d444c1';
-    document.body.appendChild(socialBar);
-
-    const popunder = document.createElement('script');
-    popunder.setAttribute('data-cfasync', 'false');
-    popunder.src = 'https://afders.org/1/237dd88793ce90f3c53b33804e4b4123';
-    document.body.appendChild(popunder);
-  }
-
-  function claimSmartlinkBonus() {
-    window.open('https://arwf.org/4/f0d0717b04380ef0595807a79855ac72', '_blank');
-    let raw = localStorage.getItem("rwinGame");
-    let g = raw ? JSON.parse(raw) : { level: 1, xp: 0, balance: 10000 };
-    g.balance = (g.balance || 10000) + 2000;
-    localStorage.setItem("rwinGame", JSON.stringify(g));
-    localStorage.setItem("rwin_balance", g.balance);
-    syncHomeUI();
-  }
-
-  function syncHomeUI() {
-    const raw = localStorage.getItem("rwinGame");
-    const fallbackBal = parseInt(localStorage.getItem("rwin_balance") || "10000");
-    const bannerCard = document.getElementById("bannerAdCard");
-    const nativeCard = document.getElementById("nativeAdCard");
-
-    let g = { level: 1, xp: 0, balance: fallbackBal, membership: false, membershipPlan: "Free Plan" };
-    if (raw) {
-      try {
-        g = Object.assign(g, JSON.parse(raw));
-      } catch(e) {}
-    }
-
-    const balText = "₹" + (g.balance || 10000).toLocaleString();
-    document.getElementById("homeLevel").innerText = "Level " + (g.level || 1);
-    document.getElementById("homeXP").innerText = (g.xp || 0) + " / " + ((g.level || 1) * 500);
-    document.getElementById("homeBalance").innerText = balText;
-    document.getElementById("topWalletPill").innerText = balText;
-
-    const isMem = g.membership === true || (g.membershipPlan && g.membershipPlan !== "Free Plan");
-    if (isMem) {
-      document.getElementById("homePlanName").innerText = g.membershipPlan || "Pro VIP";
-      document.getElementById("homePlanStatus").innerText = "VIP AD-FREE";
-      document.getElementById("homePlanStatus").className = "status-badge-active";
-      document.getElementById("homeMembershipBadge").innerText = "VIP";
-      document.getElementById("homeDaysLeft").innerText = "Active";
-      if (bannerCard) bannerCard.style.display = "none";
-      if (nativeCard) nativeCard.style.display = "none";
-    } else {
-      document.getElementById("homePlanName").innerText = "Free Plan";
-      document.getElementById("homePlanStatus").innerText = "ADS ACTIVE";
-      document.getElementById("homePlanStatus").className = "status-badge-inactive";
-      document.getElementById("homeMembershipBadge").innerText = "FREE";
-      document.getElementById("homeDaysLeft").innerText = "0 Days";
-      if (bannerCard) bannerCard.style.display = "block";
-      if (nativeCard) nativeCard.style.display = "block";
-      injectFreeUserScripts();
-    }
-  }
-
-  document.addEventListener("DOMContentLoaded", syncHomeUI);
-  setInterval(syncHomeUI, 1500);
-</script>
+  <script type="module" src="firebase.js"></script>
+  <script src="script.js"></script>
+  <script>
+    document.getElementById("vipBtn").addEventListener("click", () => {
+      const expiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      window.rwinSetMembership(true, "RWIN Starter VIP Pass", expiry);
+      alert("Starter VIP Pass activated for 7 days!");
+    });
+  </script>
 </body>
 </html>
