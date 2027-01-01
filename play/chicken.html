@@ -122,12 +122,17 @@ body { background: var(--bg-dark); font-family: 'Poppins', sans-serif; color: #f
   .nav-item.vip-highlight { color: #fbbf24; }
 
 </style>
+<link rel="stylesheet" href="../css/rwin.css" />
+<link rel="stylesheet" href="../css/games.css" />
+<script src="../js/config.js"></script>
+<script src="../js/game-preload.js"></script>
+<script src="../js/casino-kit.js"></script>
 </head>
 <body>
 
 <div class="container">
   <div class="header">
-    <a href="../home.html" class="back-btn">⬅ Hub</a>
+    <a href="../game.html" class="back-btn">⬅ Hub</a>
     <div class="bal-pill">
       <span>💰 <span id="balTxt">₹10,000</span></span>
       <button class="reset-btn" onclick="resetBalance()">♻️ Reset</button>
@@ -164,10 +169,10 @@ body { background: var(--bg-dark); font-family: 'Poppins', sans-serif; color: #f
 
 <!-- Bottom Navigation Bar -->
 <nav class="bottom-nav">
-  <a href="../home.html" class="nav-item"><span class="ico">🏠</span><span>Home</span></a>
+  <a href="../game.html" class="nav-item"><span class="ico">🏠</span><span>Home</span></a>
   <a href="aviator.html" class="nav-item"><span class="ico">✈️</span><span>Aviator</span></a>
   <a href="andarbahar.html" class="nav-item"><span class="ico">🎴</span><span>Andar Bahar</span></a>
-  <a href="../wallet.html" class="nav-item vip-highlight"><span class="ico">👑</span><span>VIP Pass</span></a>
+  <a href="../membership.html" class="nav-item vip-highlight"><span class="ico">👑</span><span>VIP Pass</span></a>
 </nav>
 
 <script>
@@ -375,5 +380,6 @@ function resetGame() {
 renderRoad();
 sync();
 </script>
+<script type="module" src="../js/game-boot.js"></script>
 </body>
 </html>

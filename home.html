@@ -2,107 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RWIN — Dashboard</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta http-equiv="refresh" content="0; url=game.html" />
+  <title>RWIN — Lobby</title>
+  <link rel="canonical" href="game.html" />
+  <script>location.replace("game.html");</script>
 </head>
 <body>
-  <div class="container">
-    <div class="topbar">
-      <div>
-        <div class="brand">RWIN</div>
-        <div id="userEmail" class="sub">Loading account...</div>
-      </div>
-      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-        <span id="vipBadge" class="badge-vip">Free Plan</span>
-        <button id="vipBtn" class="vip" type="button">Activate Starter VIP</button>
-        <button class="secondary" type="button" onclick="window.rwinLogout()">Logout</button>
-      </div>
-    </div>
-
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-label">Virtual Balance</div>
-        <div id="balanceVal" class="stat-val">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Level</div>
-        <div id="levelVal" class="stat-val">1</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">XP</div>
-        <div id="xpVal" class="stat-val">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Membership Expiry</div>
-        <div id="expiryVal" class="stat-val" style="font-size:15px;">—</div>
-      </div>
-    </div>
-
-    <div class="games-grid">
-      <div class="game-card">
-        <div>
-          <h3>Color Trading</h3>
-          <p>Green, Red, ya Violet par virtual coins lagao aur multiplier check karo.</p>
-        </div>
-        <a class="btn" href="games/color-trading.html">Play</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <h3>Aviator</h3>
-          <p>Curve badhne se pehle cashout karo warna crash ho jayega.</p>
-        </div>
-        <a class="btn" href="games/aviator.html">Play</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <h3>Dice Roll</h3>
-          <p>Target number chuno aur roll ke hisab se payout lo.</p>
-        </div>
-        <a class="btn" href="games/dice.html">Play</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <h3>Minesweeper</h3>
-          <p>Safe tiles kholo, mines se bacho, aur multiplier stack karo.</p>
-        </div>
-        <a class="btn" href="games/mines.html">Play</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <h3>Lucky Spin Wheel</h3>
-          <p>Daily/practice spin se bonus coins aur XP kamao.</p>
-        </div>
-        <a class="btn" href="games/spin.html">Play</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <h3>Chicken</h3>
-          <p>Step-by-step lane cross karo aur risk vs reward manage karo.</p>
-        </div>
-        <a class="btn" href="games/chicken.html">Play</a>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h3 style="margin-bottom:10px;">Recent Activity</h3>
-      <ul id="historyList" class="history-list"></ul>
-    </div>
-  </div>
-
-  <script type="module" src="firebase.js"></script>
-  <script src="script.js"></script>
-  <script>
-    document.getElementById("vipBtn").addEventListener("click", () => {
-      const expiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      window.rwinSetMembership(true, "RWIN Starter VIP Pass", expiry);
-      alert("Starter VIP Pass activated for 7 days!");
-    });
-  </script>
+  <p><a href="game.html">Continue to the RWIN lobby</a></p>
 </body>
 </html>

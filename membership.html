@@ -1,82 +1,55 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="rwin-auth-pending">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RWIN Membership</title>
-
-<link rel="stylesheet" href="style.css">
-
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RWIN — Membership</title>
+  <link rel="stylesheet" href="css/rwin.css" />
+  <script src="js/config.js"></script>
 </head>
+<body data-page="membership">
+  <div class="rwin-app">
+    <div class="demo-banner">Demo only, virtual coins, no real money</div>
+    <header class="topbar">
+      <div class="brand">RWIN<small>MEMBERSHIP</small></div>
+      <a class="btn ghost" href="game.html" style="width:auto;padding:8px 12px;">Lobby</a>
+    </header>
 
-<body>
+    <section class="hero">
+      <div class="kicker">Unlock the full floor</div>
+      <h1>Membership opens 18 extra games.</h1>
+      <p>Buy on Topmate with the same email as your RWIN account. After payment, membership turns on, ads turn off, and you can reset to 10,000 coins any time. This is not a cash wallet.</p>
+      <p id="membershipStatus" class="muted" style="margin-top:8px;">Checking membership...</p>
+    </section>
 
-<div class="home">
+    <div class="plans" id="planList"></div>
 
-<h2 style="text-align:center;margin-bottom:25px;color:#00E5FF;">
-👑 Membership Plans
-</h2>
+    <section class="panel" style="margin-top:12px;">
+      <h2>Activate after you pay</h2>
+      <p class="muted">Use the same email on Topmate and RWIN. Then tap Check payment. If your Topmate file contains a membership code, redeem it here.</p>
+      <button class="btn" id="claimBtn" type="button" style="margin-top:10px;">Check payment</button>
+      <div class="field">
+        <label for="redeemCode">Membership code</label>
+        <input id="redeemCode" type="text" placeholder="Enter code from Topmate" autocomplete="off" />
+      </div>
+      <button class="btn secondary" id="redeemBtn" type="button" style="margin-top:10px;">Redeem code</button>
+      <p id="activationNote" class="status"></p>
+      <a class="btn ghost" href="https://topmate.io/ishu_ishu10/" target="_blank" rel="noopener noreferrer" style="margin-top:10px;">Open Topmate profile</a>
+    </section>
 
-<div class="membershipCard">
+    <div id="rwin-ad-slot" class="ad-slot"></div>
 
-<h3>Starter</h3>
-
-<p>₹49</p>
-
-<p>21 Days Access</p>
-
-  <button id="buy21">Choose Plan</button>
-
-</div>
-
-<div class="membershipCard">
-
-<h3>Pro</h3>
-
-<p>₹399</p>
-
-<p>2 Months Access</p>
-
-<button id="buy60">Choose Plan</button>
-
-</div>
-
-<div class="membershipCard">
-
-<h3>Elite</h3>
-
-<p>₹3999</p>
-
-<p>1 Year Access</p>
-
-<button id="buy365">Choose Plan</button>
-
-</div>
-
-<div class="membershipCard">
-
-<h3>Your Membership</h3>
-
-<p id="membershipStatus">Loading...</p>
-
-</div>
-
-<div style="margin-top:25px;text-align:center;">
-
-<a href="home.html" class="menuBox">
-🏠<br>
-Back Home
-</a>
-
-</div>
-
-</div>
-
-<!-- Firebase Modules ke liye type="module" add kar diya hai -->
-<script type="module" src="membership.js"></script>
-  
+    <footer class="site-footer">
+      <div>Demo only, virtual coins, no real money. No deposits, withdrawals, or cash prizes.</div>
+      <div>18+ only. Play responsibly.</div>
+    </footer>
+  </div>
+  <nav class="bottom-nav">
+    <a href="game.html"><span>🏠</span><span>Lobby</span></a>
+    <a href="membership.html" class="active"><span>👑</span><span>Member</span></a>
+    <a href="wallet.html"><span>🪙</span><span>Coins</span></a>
+    <a href="profile.html"><span>👤</span><span>Profile</span></a>
+  </nav>
+  <script type="module" src="js/rwin.js"></script>
 </body>
-  
 </html>
-
