@@ -31,6 +31,9 @@ window.RWIN_CONFIG = {
     { id: "crypto", name: "Crypto Trader", icon: "📊", file: "play/crypto.html", blurb: "Call the 10-second practice candle." }
   ],
 
+  /* Cloudflare Worker that claims pending Topmate memberships after login. */
+  workerUrl: "https://rwin-membership.ishuishu63935.workers.dev",
+
   topmateProfile: "https://topmate.io/ishu_ishu10/",
   topmate: {
     starter: "https://topmate.io/ishu_ishu10/2436715",
