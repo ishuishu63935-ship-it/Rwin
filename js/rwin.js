@@ -8,8 +8,10 @@ import {
   doc,
   getDoc,
   onSnapshot,
+  runTransaction,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { auth, db } from "./firebase-app.js";
@@ -127,14 +129,58 @@ export async function resetCoins() {
     return false;
   }
   try {
-    await callMemberApi(cfg.functions.resetUrl, {});
+    await saveBalance(STARTING);
   } catch (err) {
     showToast(err.message || "Coin reset needs an active membership.");
     return false;
   }
-  await saveBalance(STARTING);
   showToast("Balance restored to 10,000 virtual coins.");
   return true;
+}
+
+function planDays(plan, days) {
+  const named = (cfg.plans || []).find((item) => item.name === plan || item.id === String(plan || "").toLowerCase());
+  const parsed = Number(days);
+  if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  return named?.days || 15;
+}
+
+export async function redeemMembershipCode(rawCode) {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Sign in first.");
+  const code = String(rawCode || "").trim().toUpperCase();
+  if (code.length < 8) throw new Error("Enter the full membership code.");
+
+  const codeRef = doc(db, "membershipCodes", code);
+  const userRef = doc(db, "users", user.uid);
+
+  await runTransaction(db, async (tx) => {
+    const codeSnap = await tx.get(codeRef);
+    const userSnap = await tx.get(userRef);
+    if (!codeSnap.exists()) throw new Error("That code is not valid.");
+    const codeData = codeSnap.data() || {};
+    if (codeData.used) throw new Error("That code was already used.");
+    if (!userSnap.exists()) throw new Error("Account record missing. Refresh and try again.");
+
+    const userData = userSnap.data() || {};
+    const days = planDays(codeData.plan, codeData.days);
+    const currentMs = expiryMs(userData.membershipExpiry);
+    const baseMs = Number.isFinite(currentMs) && currentMs > Date.now() ? currentMs : Date.now();
+    const expiry = Timestamp.fromMillis(baseMs + days * 24 * 60 * 60 * 1000);
+
+    tx.update(codeRef, {
+      used: true,
+      usedBy: user.uid,
+      usedAt: serverTimestamp()
+    });
+    tx.update(userRef, {
+      membership: true,
+      membershipPlan: codeData.plan,
+      membershipExpiry: expiry,
+      lastRedeemCode: code,
+      updatedAt: serverTimestamp()
+    });
+  });
 }
 
 export function showToast(message) {
@@ -402,29 +448,15 @@ async function handleMembershipPage() {
   const note = document.getElementById("activationNote");
   const setNote = (msg) => { if (note) note.textContent = msg; };
 
-  document.getElementById("claimBtn")?.addEventListener("click", async () => {
-    setNote("Checking Topmate payment for your email...");
-    try {
-      await callMemberApi(cfg.functions.claimUrl, {});
-      data = await ensureUserDoc(user);
-      cacheUser(data);
-      paint(data);
-      setNote("Membership is active. Ads are off and all 20 games are open.");
-      maybeLoadAds().catch(() => {});
-    } catch (err) {
-      setNote(err.message + " If you just paid, wait a few seconds and try again. Use the same email on Topmate and RWIN.");
-    }
-  });
-
   document.getElementById("redeemBtn")?.addEventListener("click", async () => {
     const code = document.getElementById("redeemCode")?.value || "";
-    setNote("Redeeming code...");
+    setNote("Redeeming code... / कोड चेक हो रहा है...");
     try {
-      await callMemberApi(cfg.functions.redeemUrl, { code });
+      await redeemMembershipCode(code);
       data = await ensureUserDoc(user);
       cacheUser(data);
       paint(data);
-      setNote("Code accepted. Membership is active.");
+      setNote("Code accepted. Membership is active. / कोड सही है, मेंबरशिप चालू हो गई।");
       maybeLoadAds().catch(() => {});
     } catch (err) {
       setNote(err.message);
@@ -432,19 +464,7 @@ async function handleMembershipPage() {
   });
 
   if (new URLSearchParams(location.search).get("paid") === "1" && !isMember(data)) {
-    setNote("Payment return detected. Waiting for Topmate confirmation...");
-    try {
-      await callMemberApi(cfg.functions.claimUrl, {});
-    } catch (_) {}
-    const activated = await pollMembership(user.uid);
-    if (activated) {
-      data = activated;
-      cacheUser(data);
-      paint(data);
-      setNote("Membership activated. All 20 games are open and ads are off.");
-    } else {
-      setNote("Payment is not confirmed yet. Tap Check payment, or redeem the code from your Topmate file.");
-    }
+    setNote("Payment received on Topmate. Enter the code from your purchase, or wait for the owner to activate your email. / भुगतान के बाद कोड डालें, या ओनर द्वारा ईमेल एक्टिवेट होने का इंतज़ार करें।");
   }
 
   onSnapshot(doc(db, "users", user.uid), (snap) => {
