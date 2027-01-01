@@ -1,56 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RWIN Leaderboard</title>
-
-<link rel="stylesheet" href="style.css">
-
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RWIN — Leaderboard</title>
+  <link rel="stylesheet" href="css/rwin.css" />
+  <script src="js/config.js"></script>
 </head>
-
-<body>
-
-<div class="home">
-
-<h2 style="text-align:center;color:#00E5FF;">
-🏆 Leaderboard
-</h2>
-
-<div class="leaderCard">
-<span>🥇</span>
-<h3>Player Alpha</h3>
-<p>12,500 XP</p>
-</div>
-
-<div class="leaderCard">
-<span>🥈</span>
-<h3>Player Beta</h3>
-<p>11,200 XP</p>
-</div>
-
-<div class="leaderCard">
-<span>🥉</span>
-<h3>Player Gamma</h3>
-<p>10,700 XP</p>
-</div>
-
-<div class="leaderCard">
-<span>4️⃣</span>
-<h3>You</h3>
-<p>10,000 XP</p>
-</div>
-
-<div style="margin-top:25px;text-align:center;">
-<a href="home.html" class="menuBox">
-🏠<br>Back Home
-</a>
-</div>
-
-</div>
-
-<script src="script.js"></script>
-
+<body data-page="public">
+  <div class="rwin-app">
+    <div class="demo-banner">Demo only, virtual coins, no real money</div>
+    <article class="legal-card">
+      <h2>Leaderboard</h2>
+      <p>This demo does not publish a real-money ranking. Play for practice with virtual coins from the lobby.</p>
+      <a class="btn" href="game.html">Open lobby</a>
+    </article>
+  </div>
+  <script type="module" src="js/rwin.js"></script>
 </body>
 </html>

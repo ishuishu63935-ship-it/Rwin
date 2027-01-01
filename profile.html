@@ -1,103 +1,45 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="rwin-auth-pending">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RWIN - VIP Profile</title>
-<link rel="stylesheet" href="style.css">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-<script src="js/core-engine.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RWIN — Profile</title>
+  <link rel="stylesheet" href="css/rwin.css" />
+  <script src="js/config.js"></script>
 </head>
-
-<body>
-<div class="gameContainer">
-
-<header class="topBar">
-  <h1 style="font-size:16px; margin:0; color:#fff;">👤 VIP User Profile</h1>
-  <span style="font-size:11px; color:var(--neon-green);">● Active Session</span>
-</header>
-
-<div class="profile-container">
-  <div class="profile-card">
-    <div style="font-size:48px; margin-bottom:10px;">👑</div>
-    <h2 id="profileEmail" style="font-size:18px; color:#fff; word-break:break-all; margin-bottom:6px;">mahanlog387@gmail.com</h2>
-    
-    <!-- DYNAMIC TIER BADGE -->
-    <div style="margin:12px 0;">
-      <span style="font-size:11px; color:#94a3b8; display:block; margin-bottom:4px;">ACCOUNT MEMBERSHIP</span>
-      <span id="membershipBadge" style="background:linear-gradient(135deg, #3b82f6, #1d4ed8); padding:6px 16px; border-radius:20px; font-size:12px; font-weight:800; color:#fff; text-transform:uppercase; display:inline-block;">
-        FREE PLAN
-      </span>
-    </div>
-
-    <div style="background:#0b0f19; border:1px solid var(--card-border); border-radius:14px; padding:16px; margin:16px 0; text-align:left;">
-      <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px;">
-        <span style="color:#94a3b8;">Virtual Balance:</span>
-        <b style="color:var(--neon-blue);" id="profileBalance">₹10,000 Coins</b>
+<body data-page="profile">
+  <div class="rwin-app">
+    <div class="demo-banner">Demo only, virtual coins, no real money</div>
+    <header class="topbar">
+      <div class="brand">RWIN<small>PROFILE</small></div>
+    </header>
+    <section class="panel">
+      <h2 id="profileEmail">Loading...</h2>
+      <p class="muted" id="membershipBadge">FREE PLAN</p>
+      <div class="stats-row" style="margin-top:12px;">
+        <div class="stat-card">
+          <div class="stat-label">Virtual coins</div>
+          <div class="stat-val" id="profileBalance">0 coins</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Resets</div>
+          <div class="stat-val" id="resetStatus" style="font-size:14px;">—</div>
+        </div>
       </div>
-      <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px;">
-        <span style="color:#94a3b8;">VIP Coin Resets:</span>
-        <b style="color:var(--neon-green);" id="resetStatus">Locked (Free Tier)</b>
-      </div>
-      <div style="display:flex; justify-content:space-between; font-size:13px;">
-        <span style="color:#94a3b8;">Accessible Games:</span>
-        <b style="color:var(--neon-gold);" id="gamesCount">Practice Only</b>
-      </div>
-    </div>
-
-    <button onclick="logoutUser()" style="width:100%; padding:12px; background:#ef4444; color:#fff; border:none; border-radius:12px; font-weight:800; cursor:pointer;">
-      LOGOUT ACCOUNT
-    </button>
+      <p class="muted">Games: <span id="gamesCount">—</span></p>
+      <button class="btn secondary" id="logoutBtn" type="button" style="margin-top:12px;">Logout</button>
+    </section>
+    <footer class="site-footer">
+      <div>Demo only, virtual coins, no real money.</div>
+      <div>18+ only. Play responsibly.</div>
+    </footer>
   </div>
-</div>
-
-<nav class="bottomNav">
-  <a href="home.html" class="navItem">🏠 <span>Home</span></a>
-  <a href="game.html" class="navItem">🎮 <span>Arena</span></a>
-  <a href="wallet.html" class="navItem">💰 <span>Wallet</span></a>
-  <a href="profile.html" class="navItem active">👤 <span>Profile</span></a>
-</nav>
-
-</div>
-
-<script>
-function renderProfileData() {
-    const userEmail = localStorage.getItem("rwin_user_email") || "mahanlog387@gmail.com";
-    const tier = localStorage.getItem("rwin_membership_tier") || "free";
-    
-    document.getElementById("profileEmail").innerText = userEmail;
-
-    const badge = document.getElementById("membershipBadge");
-    const resets = document.getElementById("resetStatus");
-    const count = document.getElementById("gamesCount");
-
-    if (tier === "basic") {
-        badge.innerText = "⚡ STARTER PASS ACTIVE (₹9/49/99)";
-        badge.style.background = "linear-gradient(135deg, #10b981, #047857)";
-        resets.innerText = "UNLIMITED (Active)";
-        resets.style.color = "var(--neon-green)";
-        count.innerText = "20 Games Unlocked";
-    } else if (tier === "vip") {
-        badge.innerText = "👑 SUPER VIP VAULT PASS (₹200)";
-        badge.style.background = "linear-gradient(135deg, #f59e0b, #b45309)";
-        resets.innerText = "UNLIMITED (Active)";
-        resets.style.color = "var(--neon-green)";
-        count.innerText = "All 70+ Games Unlocked";
-    } else {
-        badge.innerText = "FREE PLAN";
-        badge.style.background = "#334155";
-        resets.innerText = "Locked (Buy Plan)";
-        resets.style.color = "#ef4444";
-        count.innerText = "Practice Only";
-    }
-}
-
-function logoutUser() {
-    localStorage.removeItem("rwin_user_email");
-    window.location.href = "login.html";
-}
-
-document.addEventListener("DOMContentLoaded", renderProfileData);
-</script>
+  <nav class="bottom-nav">
+    <a href="game.html"><span>🏠</span><span>Lobby</span></a>
+    <a href="membership.html"><span>👑</span><span>Member</span></a>
+    <a href="wallet.html"><span>🪙</span><span>Coins</span></a>
+    <a href="profile.html" class="active"><span>👤</span><span>Profile</span></a>
+  </nav>
+  <script type="module" src="js/rwin.js"></script>
 </body>
 </html>

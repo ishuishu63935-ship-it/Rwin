@@ -3,32 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RWIN — Login & Signup</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>RWIN — Sign in</title>
+  <meta name="description" content="RWIN demo arcade. Virtual coins only. No real money." />
+  <link rel="stylesheet" href="css/rwin.css" />
+  <script src="js/config.js"></script>
 </head>
-<body>
-  <div class="auth-box">
-    <div class="brand">RWIN</div>
-    <p class="sub">Arcade & Color-Trading Practice Platform • Device-locked starter coins</p>
+<body data-page="auth">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="demo-banner">Demo only, virtual coins, no real money</div>
+      <div class="brand">RWIN<small>PRACTICE ARCADE</small></div>
+      <h1>Sign in to play</h1>
+      <p class="muted">Aviator and Colour Trading are free after login. Other tables need membership. Every new account starts with 10,000 virtual coins.</p>
 
-    <div class="field">
-      <label for="email">Email</label>
-      <input id="email" type="email" placeholder="you@example.com" autocomplete="email" />
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" placeholder="you@example.com" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" placeholder="Min 6 characters" autocomplete="current-password" />
+      </div>
+
+      <div class="btn-row">
+        <button id="loginBtn" class="btn" type="button">Login</button>
+        <button id="signupBtn" class="btn secondary" type="button">Sign Up</button>
+      </div>
+      <div id="loginStatus" class="status"></div>
+      <div id="rwin-ad-slot" class="ad-slot"></div>
+      <p class="muted" style="margin-top:14px;">18+ only. Play responsibly. No deposits, withdrawals, or cash prizes.</p>
     </div>
-
-    <div class="field">
-      <label for="password">Password</label>
-      <input id="password" type="password" placeholder="Min 6 characters" autocomplete="current-password" />
-    </div>
-
-    <div class="btn-row">
-      <button id="loginBtn" type="button">Login</button>
-      <button id="signupBtn" class="secondary" type="button">Sign Up</button>
-    </div>
-
-    <div id="loginStatus" class="status"></div>
   </div>
-
-  <script type="module" src="firebase.js"></script>
+  <script type="module" src="js/rwin.js"></script>
 </body>
 </html>

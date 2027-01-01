@@ -40,6 +40,10 @@ body { margin: 0; padding: 0; background: var(--bg-dark); font-family: 'Poppins'
 .chip { padding: 6px 14px; background: #1e293b; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; color: #94a3b8; }
 .chip.active { background: var(--neon-gold); color: #000; }
 </style>
+<link rel="stylesheet" href="../css/rwin.css" />
+<link rel="stylesheet" href="../css/games.css" />
+<script src="../js/config.js"></script>
+<script src="../js/game-preload.js"></script>
 </head>
 <body>
 
@@ -159,5 +163,6 @@ function guess(choice) {
 renderCurrentCard();
 sync();
 </script>
+<script type="module" src="../js/game-boot.js"></script>
 </body>
 </html>

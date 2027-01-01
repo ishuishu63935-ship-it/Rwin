@@ -126,6 +126,10 @@ body {
 }
 
 </style>
+<link rel="stylesheet" href="../css/rwin.css" />
+<link rel="stylesheet" href="../css/games.css" />
+<script src="../js/config.js"></script>
+<script src="../js/game-preload.js"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -215,7 +219,7 @@ body {
 <a href="andarbahar.html" class="game-link-card "><span style="font-size:20px;">🃏</span><span>Andar Bahar</span></a>
 <a href="baccarat.html" class="game-link-card "><span style="font-size:20px;">🎴</span><span>Baccarat</span></a>
 <a href="chicken.html" class="game-link-card "><span style="font-size:20px;">🐔</span><span>Chicken Road</span></a>
-<a href="blackjack_2.html" class="game-link-card "><span style="font-size:20px;">🂡</span><span>Blackjack 21</span></a>
+<a href="blackjack.html" class="game-link-card "><span style="font-size:20px;">🂡</span><span>Blackjack 21</span></a>
 <a href="coinflip.html" class="game-link-card "><span style="font-size:20px;">🪙</span><span>Coin Flip</span></a>
 <a href="crypto.html" class="game-link-card "><span style="font-size:20px;">📈</span><span>Crypto 10s</span></a>
 <a href="dragon.html" class="game-link-card current"><span style="font-size:20px;">🐉</span><span>Dragon Tiger</span></a>
@@ -302,4 +306,108 @@ function setBanner(msg, type = '') {
   b.innerHTML = msg;
 }
 function setChip(amt, el) {
-  if (t
+  chip = amt;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const input = document.getElementById('betInput');
+  if (input) input.value = amt;
+}
+function selectSide(side, el) {
+  selectedSide = side;
+  document.querySelectorAll('.bet-box').forEach(b => b.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+  const badge = document.getElementById('sideBadge');
+  if (badge) badge.innerText = 'PICK: ' + side + (side === 'TIE' ? ' (9.0X)' : ' (2.0X)');
+}
+function onBetInput(val) {
+  chip = Math.max(10, parseInt(val, 10) || 100);
+}
+function modBet(kind) {
+  if (kind === 'MAX') chip = Math.max(10, bal);
+  else chip = Math.max(10, Math.floor(chip * kind));
+  document.getElementById('betInput').value = chip;
+}
+function openDrawer(kind) {
+  const backdrop = document.getElementById('drawerBackdrop');
+  const title = document.getElementById('drawerTitle');
+  const body = document.getElementById('drawerBody');
+  const tpl = document.getElementById('tpl-' + kind);
+  title.innerText = kind.toUpperCase();
+  body.innerHTML = tpl ? tpl.innerHTML : '';
+  backdrop.classList.add('open');
+  sync();
+}
+function closeDrawer() {
+  document.getElementById('drawerBackdrop').classList.remove('open');
+}
+function addDemoFunds() {
+  bal = 10000;
+  sync();
+  setBanner('Balance restored to 10,000 coins.', 'win');
+}
+const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const suits = ['♠','♥','♦','♣'];
+const rankValues = {A:14,2:2,3:3,4:4,5:5,6:6,7:7,8:8,9:9,10:10,J:11,Q:12,K:13};
+let selectedSide = 'DRAGON';
+let dealing = false;
+let road = ['D','T','TIE','D'];
+function randomCard() {
+  const rank = ranks[Math.floor(Math.random()*ranks.length)];
+  const suit = suits[Math.floor(Math.random()*suits.length)];
+  return { rank, suit, val: rankValues[rank] };
+}
+function cardHTML(card) {
+  const red = card.suit === '♥' || card.suit === '♦';
+  return `<div class="playing-card ${red ? 'red' : ''}">${card.rank}${card.suit}</div>`;
+}
+function renderRoad() {
+  const strip = document.getElementById('histStrip');
+  strip.innerHTML = '<span class="hist-label">ROAD:</span>' + road.slice(0, 12).map(r => {
+    const cls = r === 'D' ? 'bead-loss' : r === 'T' ? 'bead-gold' : 'bead-win';
+    return `<span class="bead ${cls}">${r}</span>`;
+  }).join('');
+}
+function dealDuel() {
+  if (dealing) return;
+  chip = Math.max(10, parseInt(document.getElementById('betInput').value, 10) || chip);
+  if (bal < chip) {
+    setBanner('Low balance. Members can reset coins from the wallet.', 'loss');
+    return;
+  }
+  dealing = true;
+  bal -= chip;
+  sync();
+  document.getElementById('dealBtn').disabled = true;
+  document.getElementById('dragonCardContainer').innerHTML = '<div class="playing-card card-back">🎴</div>';
+  document.getElementById('tigerCardContainer').innerHTML = '<div class="playing-card card-back">🎴</div>';
+  setTimeout(() => {
+    const d = randomCard();
+    const t = randomCard();
+    document.getElementById('dragonCardContainer').innerHTML = cardHTML(d);
+    document.getElementById('tigerCardContainer').innerHTML = cardHTML(t);
+    let winner = 'TIE';
+    if (d.val > t.val) winner = 'DRAGON';
+    else if (t.val > d.val) winner = 'TIGER';
+    road.unshift(winner === 'DRAGON' ? 'D' : winner === 'TIGER' ? 'T' : 'TIE');
+    renderRoad();
+    if (selectedSide === winner) {
+      const win = chip * (winner === 'TIE' ? 9 : 2);
+      bal += win;
+      sync();
+      playWinSound();
+      setBanner(winner + ' wins. You won ' + win.toLocaleString() + ' coins.', 'win');
+    } else {
+      playLossSound();
+      setBanner(winner + ' wins. Better luck next duel.', 'loss');
+    }
+    dealing = false;
+    document.getElementById('dealBtn').disabled = false;
+  }, 450);
+}
+renderRoad();
+sync();
+updateSoundIcon();
+</script>
+<script type="module" src="../js/game-boot.js"></script>
+</body>
+</html>

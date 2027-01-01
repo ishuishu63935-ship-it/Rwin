@@ -46,6 +46,10 @@ body { margin: 0; padding: 0; background: var(--bg-dark); font-family: 'Poppins'
 .btn-bet { background: linear-gradient(135deg, var(--neon-gold), #d97706); box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); }
 .btn-cashout { background: linear-gradient(135deg, var(--neon-green), #047857); color: #fff; box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); }
 </style>
+<link rel="stylesheet" href="../css/rwin.css" />
+<link rel="stylesheet" href="../css/games.css" />
+<script src="../js/config.js"></script>
+<script src="../js/game-preload.js"></script>
 </head>
 <body>
 
@@ -230,5 +234,6 @@ function endGame() {
 initBoard();
 sync();
 </script>
+<script type="module" src="../js/game-boot.js"></script>
 </body>
 </html>

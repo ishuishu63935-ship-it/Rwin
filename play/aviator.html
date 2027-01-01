@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Aviator Pro - RWIN VIP Arena</title>
+<title>Aviator - RWIN Demo</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -87,6 +87,10 @@
   .nav-item span.ico { font-size: 17px; line-height: 1; }
   .nav-item.vip-highlight { color: #fbbf24; }
 </style>
+<link rel="stylesheet" href="../css/rwin.css" />
+<link rel="stylesheet" href="../css/games.css" />
+<script src="../js/config.js"></script>
+<script src="../js/game-preload.js"></script>
 </head>
 <body>
 
@@ -94,7 +98,7 @@
 
 <div class="game-container">
   <div class="top-bar">
-    <a href="../home.html" class="hub-btn">⬅ Hub</a>
+    <a href="../game.html" class="hub-btn">⬅ Hub</a>
     <div class="wallet-pill">
       <span class="wallet-amount" id="balanceText">₹10,000</span>
       <button class="reset-mini-btn" id="resetCoinsBtn">♻️ Reset</button>
@@ -187,10 +191,10 @@
 </div>
 
 <nav class="bottom-nav">
-  <a href="../home.html" class="nav-item"><span class="ico">🏠</span><span>Home</span></a>
+  <a href="../game.html" class="nav-item"><span class="ico">🏠</span><span>Home</span></a>
   <a href="andarbahar.html" class="nav-item"><span class="ico">🎴</span><span>Andar Bahar</span></a>
   <a href="chicken.html" class="nav-item"><span class="ico">🐔</span><span>Chicken</span></a>
-  <a href="../wallet.html" class="nav-item vip-highlight"><span class="ico">👑</span><span>VIP Pass</span></a>
+  <a href="../membership.html" class="nav-item vip-highlight"><span class="ico">👑</span><span>VIP Pass</span></a>
 </nav>
 
 <div class="modal-overlay" id="customModal">
@@ -207,20 +211,26 @@
   if (!Number.isFinite(gameBalance)) gameBalance = 10000;
   let soundEnabled = true;
   let audioCtx = null;
-
   let gameState = 'WAITING';
   let currentMultiplier = 1.00;
   let crashTarget = 2.00;
   let flightStartTime = 0;
   let waitStartTime = performance.now();
   const WAIT_DURATION = 4200;
-
   const slots = [
     { status: 'NONE', amount: 0, cashoutMult: 0 },
     { status: 'NONE', amount: 0, cashoutMult: 0 }
   ];
-
   const historyData = [1.42, 3.18, 1.15, 6.40, 2.05, 1.88, 11.20, 1.29];
+  const canvas = document.getElementById('flightCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function resizeCanvas() {
+    canvas.width = canvas.parentElement.clientWidth;
+    canvas.height = canvas.parentElement.clientHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
 
   function renderHistory() {
     const bar = document.getElementById('historyBar');
@@ -229,19 +239,17 @@
       return `<span class="hist-pill ${cls}">${val.toFixed(2)}x</span>`;
     }).join('');
   }
-  renderHistory();
 
   function updateWalletUI() {
-    document.getElementById('balanceText').innerText = '₹' + gameBalance.toLocaleString();
+    document.getElementById('balanceText').innerText = gameBalance.toLocaleString() + ' coins';
     localStorage.setItem('rwin_balance', String(gameBalance));
     localStorage.setItem('rwin_coins', String(gameBalance));
   }
-  updateWalletUI();
 
   document.getElementById('resetCoinsBtn').addEventListener('click', () => {
     gameBalance = 10000;
     updateWalletUI();
-    showModal('UNLIMITED VIP RESET', 'Practice wallet restored to ₹10,000!', '♻️');
+    showModal('BALANCE RESET', 'Practice wallet restored to 10,000 coins.', '♻️');
   });
 
   document.getElementById('soundToggleBtn').addEventListener('click', (e) => {
@@ -258,7 +266,6 @@
   function closeModal() {
     document.getElementById('customModal').style.display = 'none';
   }
-
   function showToast(text) {
     const stack = document.getElementById('toastStack');
     const div = document.createElement('div');
@@ -267,7 +274,6 @@
     stack.appendChild(div);
     setTimeout(() => { div.style.opacity = '0'; setTimeout(() => div.remove(), 250); }, 2800);
   }
-
   function playTone(type) {
     if (!soundEnabled) return;
     try {
@@ -277,29 +283,10 @@
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       const now = audioCtx.currentTime;
-
-      if (type === 'cashout') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(587.33, now);
-        osc.frequency.setValueAtTime(880, now + 0.09);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.start(now); osc.stop(now + 0.35);
-      } else if (type === 'crash') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(170, now);
-        osc.frequency.exponentialRampToValueAtTime(38, now + 0.45);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-        osc.start(now); osc.stop(now + 0.45);
-      } else {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(240, now);
-        osc.frequency.exponentialRampToValueAtTime(520, now + 0.25);
-        gain.gain.setValueAtTime(0.1, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.start(now); osc.stop(now + 0.25);
-      }
+      osc.frequency.setValueAtTime(type === 'crash' ? 160 : 420, now);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.start(now); osc.stop(now + 0.25);
     } catch (_) {}
   }
 
@@ -307,33 +294,178 @@
     const val = parseInt(document.getElementById('betInput' + slotIdx).value, 10);
     return Number.isFinite(val) && val >= 10 ? val : 100;
   }
-
   function adjustBet(slotIdx, delta) {
     if (slots[slotIdx].status !== 'NONE') return;
     const input = document.getElementById('betInput' + slotIdx);
     input.value = Math.max(10, (parseInt(input.value, 10) || 100) + delta);
     updateSlotButtons();
   }
-
   function setBet(slotIdx, val) {
     if (slots[slotIdx].status !== 'NONE') return;
     document.getElementById('betInput' + slotIdx).value = val;
     updateSlotButtons();
   }
-
-  function placeBet(slotIdx) {
-    const amt = getBetAmount(slotIdx);
-    if (amt > gameBalance) {
-      showModal('LOW BALANCE', 'Insufficient practice coins for this bet.', '⚠️');
-      return false;
+  function updateSlotButtons() {
+    for (let i = 0; i < 2; i++) {
+      const btn = document.getElementById('actionBtn' + i);
+      const sub = document.getElementById('btnSub' + i);
+      const slot = slots[i];
+      btn.className = 'bet-action-btn btn-bet';
+      if (slot.status === 'NONE') {
+        btn.querySelector('.btn-main-txt').innerText = 'BET';
+        sub.innerText = getBetAmount(i).toLocaleString() + ' coins';
+      } else if (slot.status === 'QUEUED') {
+        btn.className = 'bet-action-btn btn-cancel';
+        btn.querySelector('.btn-main-txt').innerText = 'CANCEL';
+        sub.innerText = slot.amount.toLocaleString() + ' coins';
+      } else if (slot.status === 'LIVE') {
+        btn.className = 'bet-action-btn btn-cashout';
+        btn.querySelector('.btn-main-txt').innerText = 'CASHOUT';
+        sub.innerText = Math.floor(slot.amount * currentMultiplier).toLocaleString() + ' coins';
+      } else {
+        btn.querySelector('.btn-main-txt').innerText = 'WAIT';
+        sub.innerText = slot.status;
+      }
     }
-    gameBalance -= amt;
-    updateWalletUI();
-    slots[slotIdx] = { status: 'QUEUED', amount: amt, cashoutMult: 0 };
-    updateSlotButtons();
-    return true;
   }
-
+  function handleSlotClick(slotIdx) {
+    const slot = slots[slotIdx];
+    if (slot.status === 'NONE') {
+      if (gameState !== 'WAITING') {
+        showToast('Wait for the next round to bet.');
+        return;
+      }
+      const amt = getBetAmount(slotIdx);
+      if (amt > gameBalance) {
+        showModal('LOW BALANCE', 'Insufficient practice coins for this bet.', '⚠️');
+        return;
+      }
+      gameBalance -= amt;
+      updateWalletUI();
+      slots[slotIdx] = { status: 'QUEUED', amount: amt, cashoutMult: 0 };
+      updateSlotButtons();
+    } else if (slot.status === 'QUEUED' && gameState === 'WAITING') {
+      gameBalance += slot.amount;
+      updateWalletUI();
+      slots[slotIdx] = { status: 'NONE', amount: 0, cashoutMult: 0 };
+      updateSlotButtons();
+    } else if (slot.status === 'LIVE' && gameState === 'FLYING') {
+      cashOutSlot(slotIdx);
+    }
+  }
   function cashOutSlot(slotIdx) {
     const slot = slots[slotIdx];
-  
+    if (slot.status !== 'LIVE' || gameState !== 'FLYING') return;
+    const win = Math.floor(slot.amount * currentMultiplier);
+    gameBalance += win;
+    updateWalletUI();
+    slot.status = 'CASHED';
+    slot.cashoutMult = currentMultiplier;
+    playTone('cashout');
+    showToast('Cashed out ' + win.toLocaleString() + ' coins at ' + currentMultiplier.toFixed(2) + 'x');
+    updateSlotButtons();
+  }
+  function generateCrash() {
+    const r = Math.random();
+    if (r < 0.08) return 1.00 + Math.random() * 0.12;
+    if (r < 0.62) return 1.12 + Math.random() * 1.5;
+    if (r < 0.90) return 2.6 + Math.random() * 6;
+    return 9 + Math.random() * 20;
+  }
+  function startWaiting() {
+    gameState = 'WAITING';
+    currentMultiplier = 1;
+    waitStartTime = performance.now();
+    document.getElementById('statusLabel').innerText = 'PLACE YOUR BETS';
+    document.getElementById('flewBanner').style.display = 'none';
+    document.getElementById('waitWrap').style.display = 'block';
+    document.getElementById('multiDisplay').classList.remove('multi-crashed');
+    document.getElementById('multiDisplay').innerText = '1.00x';
+    slots.forEach((slot, i) => {
+      if (slot.status === 'QUEUED') slot.status = 'LIVE';
+      else if (slot.status !== 'LIVE') slots[i] = { status: 'NONE', amount: 0, cashoutMult: 0 };
+      if (document.getElementById('autoBet' + i).checked && slots[i].status === 'NONE') handleSlotClick(i);
+    });
+    updateSlotButtons();
+  }
+  function startFlight() {
+    gameState = 'FLYING';
+    crashTarget = parseFloat(generateCrash().toFixed(2));
+    flightStartTime = performance.now();
+    document.getElementById('waitWrap').style.display = 'none';
+    document.getElementById('statusLabel').innerText = 'FLIGHT IN PROGRESS';
+    playTone('takeoff');
+    slots.forEach(slot => { if (slot.status === 'QUEUED') slot.status = 'LIVE'; });
+    updateSlotButtons();
+  }
+  function crashFlight() {
+    gameState = 'CRASHED';
+    playTone('crash');
+    document.getElementById('multiDisplay').classList.add('multi-crashed');
+    document.getElementById('flewBanner').style.display = 'block';
+    document.getElementById('statusLabel').innerText = 'FLEW AWAY AT ' + crashTarget.toFixed(2) + 'x';
+    historyData.unshift(crashTarget);
+    if (historyData.length > 12) historyData.pop();
+    renderHistory();
+    slots.forEach((slot, i) => {
+      if (slot.status === 'LIVE') slots[i] = { status: 'NONE', amount: 0, cashoutMult: 0 };
+      else if (slot.status === 'CASHED') slots[i] = { status: 'NONE', amount: 0, cashoutMult: 0 };
+    });
+    updateSlotButtons();
+    setTimeout(startWaiting, 1800);
+  }
+  function drawCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = 'rgba(234,179,8,0.18)';
+    for (let x = 0; x < canvas.width; x += 28) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    }
+    if (gameState === 'FLYING' || gameState === 'CRASHED') {
+      const t = Math.min(1, (currentMultiplier - 1) / 8);
+      ctx.strokeStyle = gameState === 'CRASHED' ? '#ef4444' : '#fbbf24';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(16, canvas.height - 18);
+      ctx.quadraticCurveTo(canvas.width * 0.45, canvas.height - 18 - t * 40, canvas.width * (0.2 + t * 0.7), canvas.height - 24 - t * (canvas.height - 50));
+      ctx.stroke();
+    }
+  }
+  function loop(now) {
+    if (gameState === 'WAITING') {
+      const p = Math.min(1, (now - waitStartTime) / WAIT_DURATION);
+      document.getElementById('waitBarFill').style.width = ((1 - p) * 100) + '%';
+      if (p >= 1) startFlight();
+    } else if (gameState === 'FLYING') {
+      const elapsed = (now - flightStartTime) / 1000;
+      currentMultiplier = Math.max(1, Math.pow(1.085, elapsed * 8));
+      document.getElementById('multiDisplay').innerText = currentMultiplier.toFixed(2) + 'x';
+      slots.forEach((slot, i) => {
+        if (slot.status === 'LIVE' && document.getElementById('autoCash' + i).checked) {
+          const target = parseFloat(document.getElementById('autoTarget' + i).value) || 2;
+          if (currentMultiplier >= target) cashOutSlot(i);
+        }
+      });
+      updateSlotButtons();
+      if (currentMultiplier >= crashTarget) crashFlight();
+    }
+    drawCanvas();
+    requestAnimationFrame(loop);
+  }
+  function renderLobby() {
+    const names = ['Aarav','Mira','Kabir','Noor','Vivaan','Anaya','Reyansh','Kiara'];
+    document.getElementById('lobbyList').innerHTML = names.map((n, i) => {
+      const bet = [100,200,500,1000][i % 4];
+      return `<div class="player-row"><span class="p-name">${n}</span><span class="p-bet">${bet}</span><span class="p-mult">--</span><span class="p-win">playing</span></div>`;
+    }).join('');
+  }
+
+  renderHistory();
+  updateWalletUI();
+  updateSlotButtons();
+  renderLobby();
+  startWaiting();
+  requestAnimationFrame(loop);
+</script>
+<script type="module" src="../js/game-boot.js"></script>
+</body>
+</html>
