@@ -175,6 +175,11 @@ async function boot() {
   onSnapshot(doc(db, "users", user.uid), (snap) => {
     if (!snap.exists()) return;
     const next = snap.data();
+    const stillMember = isMember(next);
+    const lockedNow = game && !game.free && !isFreeGame(game.id) && !stillMember;
+    if (lockedNow && !document.getElementById("rwin-lock-screen")) lockScreen();
+    if (!lockedNow) document.getElementById("rwin-lock-screen")?.remove();
+    guardResets(stillMember);
     const bal = Math.max(0, Math.floor(Number(next.balance) || 0));
     if (bal !== readLocalBalance() && document.visibilityState === "visible") {
       localStorage.setItem("rwin_balance", String(bal));

@@ -30,14 +30,25 @@ export function formatCoins(value) {
   return `${Math.max(0, Math.floor(Number(value) || 0)).toLocaleString("en-IN")} coins`;
 }
 
+export function expiryMs(value) {
+  if (!value) return NaN;
+  if (typeof value === "number") return value;
+  if (typeof value.toMillis === "function") return value.toMillis();
+  return Date.parse(value);
+}
+
 export function isMember(data) {
   if (!data) return false;
   const flag = data.membership === true || data.membership === "ACTIVE" || data.isVIP === true;
   if (!flag) return false;
-  const exp = data.membershipExpiry || data.vipExpiry;
-  if (!exp) return true;
-  const ms = typeof exp === "number" ? exp : Date.parse(exp);
-  return !Number.isFinite(ms) || Date.now() < ms;
+  const ms = expiryMs(data.membershipExpiry || data.vipExpiry);
+  return Number.isFinite(ms) && Date.now() < ms;
+}
+
+export function formatExpiry(data) {
+  if (!isMember(data)) return "No active membership";
+  const ms = expiryMs(data.membershipExpiry || data.vipExpiry);
+  return new Date(ms).toLocaleString();
 }
 
 export function isFreeGame(gameId) {
@@ -113,6 +124,12 @@ export async function resetCoins() {
   const data = await ensureUserDoc(user);
   if (!isMember(data)) {
     showToast("Coin reset is a membership perk. Get membership to restore 10,000 coins.");
+    return false;
+  }
+  try {
+    await callMemberApi(cfg.functions.resetUrl, {});
+  } catch (err) {
+    showToast(err.message || "Coin reset needs an active membership.");
     return false;
   }
   await saveBalance(STARTING);
@@ -310,7 +327,7 @@ function renderLobby(data) {
   const grid = document.getElementById("gameGrid");
   if (emailEl) emailEl.textContent = data.email || "Player";
   if (balEl) balEl.textContent = formatCoins(data.balance);
-  if (planEl) planEl.textContent = member ? (data.membershipPlan || "Member") : "Free plan";
+  if (planEl) planEl.textContent = member ? `${data.membershipPlan || "Member"} · until ${formatExpiry(data)}` : "Free plan";
 
   if (!grid) return;
   grid.innerHTML = (cfg.games || []).map((game) => {
@@ -362,7 +379,7 @@ async function handleMembershipPage() {
   const paint = (row) => {
     if (!status) return;
     status.textContent = isMember(row)
-      ? `Active membership${row.membershipPlan ? " · " + row.membershipPlan : ""}`
+      ? `Active membership${row.membershipPlan ? " · " + row.membershipPlan : ""} · expires ${formatExpiry(row)}`
       : "Free plan · Aviator and Colour Trading are open";
   };
   paint(data);
@@ -477,9 +494,18 @@ async function handleProfilePage() {
   cacheUser(data);
   document.getElementById("profileEmail") && (document.getElementById("profileEmail").textContent = user.email || "");
   document.getElementById("profileBalance") && (document.getElementById("profileBalance").textContent = formatCoins(data.balance));
-  document.getElementById("membershipBadge") && (document.getElementById("membershipBadge").textContent = isMember(data) ? "MEMBER" : "FREE PLAN");
-  document.getElementById("resetStatus") && (document.getElementById("resetStatus").textContent = isMember(data) ? "Unlimited resets" : "Locked on free plan");
-  document.getElementById("gamesCount") && (document.getElementById("gamesCount").textContent = isMember(data) ? "All 20 games" : "Aviator + Colour Trading");
+  const paint = (row) => {
+    document.getElementById("profileEmail") && (document.getElementById("profileEmail").textContent = user.email || "");
+    document.getElementById("profileBalance") && (document.getElementById("profileBalance").textContent = formatCoins(row.balance));
+    document.getElementById("membershipBadge") && (document.getElementById("membershipBadge").textContent = isMember(row) ? `${row.membershipPlan || "MEMBER"}` : "FREE PLAN");
+    document.getElementById("expiryVal") && (document.getElementById("expiryVal").textContent = formatExpiry(row));
+    document.getElementById("resetStatus") && (document.getElementById("resetStatus").textContent = isMember(row) ? "Unlimited resets" : "Locked on free plan");
+    document.getElementById("gamesCount") && (document.getElementById("gamesCount").textContent = isMember(row) ? "All 20 games" : "Aviator + Colour Trading");
+  };
+  paint(data);
+  onSnapshot(doc(db, "users", user.uid), (snap) => {
+    if (snap.exists()) paint({ ...snap.data(), email: user.email });
+  });
   document.getElementById("logoutBtn")?.addEventListener("click", logout);
   maybeLoadAds().catch(() => {});
 }

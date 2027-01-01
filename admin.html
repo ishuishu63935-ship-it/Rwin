@@ -15,13 +15,14 @@
       <h3>1. Instant webhook</h3>
       <p>After Cloud Functions are deployed and Topmate enables the webhook, a paid purchase activates the matching RWIN email automatically.</p>
       <h3>2. Redeem code</h3>
-      <p>Create a document in Firestore collection <code>membershipCodes</code>. The document ID is the code, for example <code>RWIN-AB12CD</code>. Fields: <code>used: false</code>, <code>plan: "Pro"</code>, <code>days: 180</code>. Put that code in the Topmate product file. The player redeems it on the membership page.</p>
+      <p>Create a document in Firestore collection <code>membershipCodes</code>. The document ID is the code, for example <code>RWIN-AB12CD</code>. Fields: <code>used: false</code>, <code>plan: "Starter"</code>, <code>days: 15</code> (or Pro/180, Elite/365). Put that code in the Topmate product file. The player redeems it on the membership page.</p>
       <h3>3. Manual Firebase switch</h3>
       <ol>
         <li>Open Firestore → <strong>users</strong>.</li>
         <li>Find the player by email or Auth UID.</li>
         <li>Set <code>membership</code> to boolean <code>true</code>.</li>
-        <li>Optional: set <code>membershipPlan</code> and <code>membershipExpiry</code>.</li>
+        <li>Set <code>membershipExpiry</code> to a future ISO date. Expired memberships are inactive.</li>
+        <li>Optional: set <code>membershipPlan</code> to Starter, Pro, or Elite.</li>
       </ol>
       <a class="btn" href="game.html">Back to lobby</a>
     </section>
