@@ -1,0 +1,7 @@
+name = "rwin-membership"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+FIREBASE_PROJECT_ID = "rwin-e6021"
+ALLOWED_ORIGINS = "https://rwin.space,https://www.rwin.space,http://localhost:8080"

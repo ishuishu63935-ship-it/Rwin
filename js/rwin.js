@@ -347,6 +347,7 @@ async function handleAuthPage() {
         : await signInWithEmailAndPassword(auth, email, password);
       const data = await ensureUserDoc(cred.user);
       cacheUser(data);
+      await claimPendingMembership(cred.user);
       setStatus(statusEl, "Welcome to RWIN.", "ok");
       const next = new URLSearchParams(location.search).get("next");
       location.href = next && !next.includes("://") ? next : "game.html";
@@ -393,10 +394,25 @@ function renderLobby(data) {
   }).join("");
 }
 
+export async function claimPendingMembership(user) {
+  const base = String(cfg.workerUrl || "").replace(/\/$/, "");
+  if (!base || !user) return;
+  try {
+    const token = await user.getIdToken();
+    await fetch(`${base}/claim`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` }
+    });
+  } catch (_) {
+    /* Worker URL may be unset or offline; codes and admin activation still work. */
+  }
+}
+
 async function handleLobbyPage() {
   const user = await requireUser();
   if (!user) return;
   document.documentElement.classList.remove("rwin-auth-pending");
+  await claimPendingMembership(user);
   const data = await ensureUserDoc(user);
   cacheUser(data);
   renderLobby(data);
@@ -419,6 +435,7 @@ async function handleMembershipPage() {
   const user = await requireUser();
   if (!user) return;
   document.documentElement.classList.remove("rwin-auth-pending");
+  await claimPendingMembership(user);
   let data = await ensureUserDoc(user);
   cacheUser(data);
   const status = document.getElementById("membershipStatus");
@@ -481,6 +498,7 @@ async function handleWalletPage() {
   const user = await requireUser();
   if (!user) return;
   document.documentElement.classList.remove("rwin-auth-pending");
+  await claimPendingMembership(user);
   const data = await ensureUserDoc(user);
   cacheUser(data);
   const paint = (row) => {
@@ -510,6 +528,7 @@ async function handleProfilePage() {
   const user = await requireUser();
   if (!user) return;
   document.documentElement.classList.remove("rwin-auth-pending");
+  await claimPendingMembership(user);
   const data = await ensureUserDoc(user);
   cacheUser(data);
   document.getElementById("profileEmail") && (document.getElementById("profileEmail").textContent = user.email || "");

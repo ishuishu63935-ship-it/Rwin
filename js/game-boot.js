@@ -1,6 +1,7 @@
 import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { db } from "./firebase-app.js";
 import {
+  claimPendingMembership,
   ensureUserDoc,
   formatCoins,
   gameByFile,
@@ -146,6 +147,7 @@ async function boot() {
   const user = await requireUser();
   if (!user) return;
 
+  await claimPendingMembership(user);
   const data = await ensureUserDoc(user);
   const member = isMember(data);
   const firestoreBalance = Math.max(0, Math.floor(Number(data.balance) || 0));

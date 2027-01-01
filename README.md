@@ -2,7 +2,7 @@
 
 Demo practice arcade at [https://rwin.space](https://rwin.space). Virtual coins only. No real money, deposits, withdrawals, or cash-out.
 
-This site runs on Firebase **Spark** (free). Cloud Functions are not required.
+This site runs on Firebase **Spark** (free). Cloud Functions are not required. Automatic Topmate activation can run on the free Cloudflare Worker in [`worker/`](worker/).
 
 ## What players get
 
@@ -24,6 +24,10 @@ This site runs on Firebase **Spark** (free). Cloud Functions are not required.
 5. Open [https://rwin.space/admin.html](https://rwin.space/admin.html) and sign in with the same account.
 
 Only UIDs with an `admins/{uid}` document can generate codes or activate members.
+
+## Automatic Topmate activation
+
+Deploy the Worker in [`worker/README.md`](worker/README.md), then paste the Worker URL into `workerUrl` in `js/config.js`. After that, a Topmate purchase can activate membership without Blaze.
 
 ## Generate codes and deliver them
 
