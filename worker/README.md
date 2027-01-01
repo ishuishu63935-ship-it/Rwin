@@ -31,7 +31,7 @@ Wrangler prints a URL such as `https://rwin-membership.<your-subdomain>.workers.
 
 ## After deploy
 
-1. Put that URL in `js/config.js` as `workerUrl`.
+1. `js/config.js` already points `workerUrl` at `https://rwin-membership.ishuishu63935.workers.dev`.
 2. Ask Topmate to POST purchases to:
    `https://rwin-membership.<your-subdomain>.workers.dev/topmate-webhook`
 3. Send the same `TOPMATE_WEBHOOK_KEY` as header `TOPMATE_WEBHOOK_KEY` or `X-Topmate-Webhook-Key`. If Topmate cannot send headers, use:

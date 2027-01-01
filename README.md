@@ -27,7 +27,7 @@ Only UIDs with an `admins/{uid}` document can generate codes or activate members
 
 ## Automatic Topmate activation
 
-Deploy the Worker in [`worker/README.md`](worker/README.md), then paste the Worker URL into `workerUrl` in `js/config.js`. After that, a Topmate purchase can activate membership without Blaze.
+Deploy the Worker in [`worker/README.md`](worker/README.md). `workerUrl` in `js/config.js` is set to `https://rwin-membership.ishuishu63935.workers.dev`. If the Worker is briefly unreachable, the site skips the claim quietly and redeem codes plus admin activation still work.
 
 ## Generate codes and deliver them
 

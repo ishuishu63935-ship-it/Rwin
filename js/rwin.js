@@ -395,16 +395,21 @@ function renderLobby(data) {
 }
 
 export async function claimPendingMembership(user) {
-  const base = String(cfg.workerUrl || "").replace(/\/$/, "");
+  const base = String(cfg?.workerUrl || "").replace(/\/$/, "");
   if (!base || !user) return;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
   try {
     const token = await user.getIdToken();
     await fetch(`${base}/claim`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal
     });
   } catch (_) {
-    /* Worker URL may be unset or offline; codes and admin activation still work. */
+    /* Worker may be undeployed, offline, or slow; codes and admin activation still work. */
+  } finally {
+    clearTimeout(timer);
   }
 }
 
