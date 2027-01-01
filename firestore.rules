@@ -15,6 +15,9 @@ service cloud.firestore {
         && request.resource.data.membershipExpiry == resource.data.membershipExpiry;
     }
 
+    // Membership expiry is enforced by Cloud Functions for resets and by the client
+    // for locks/ads. Gameplay balance writes stay allowed so a win can land on 10000.
+
     match /users/{userId} {
       allow read: if isOwner(userId);
 

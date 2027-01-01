@@ -6,16 +6,69 @@ admin.initializeApp();
 setGlobalOptions({ region: "us-central1", maxInstances: 10 });
 
 const db = admin.firestore();
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-function planFromService(service = {}) {
-  const title = String(service.title || "").toLowerCase();
-  if (title.includes("elite") || title.includes("1 year") || title.includes("499")) {
-    return { plan: "Elite", days: 365 };
+const PLAN_CATALOG = [
+  {
+    plan: "Starter",
+    days: 15,
+    titles: ["rwin starter vip pass"],
+    serviceIds: [2436715],
+    prices: [9]
+  },
+  {
+    plan: "Pro",
+    days: 180,
+    titles: ["rwin pro vip (6 months)"],
+    serviceIds: [2436784],
+    prices: [99]
+  },
+  {
+    plan: "Elite",
+    days: 365,
+    titles: ["rwin elite vip (1 year)"],
+    serviceIds: [2436785],
+    prices: [499]
   }
-  if (title.includes("pro") || title.includes("6 month") || title.includes("99")) {
-    return { plan: "Pro", days: 180 };
-  }
-  return { plan: "Starter", days: 30 };
+];
+
+function planFromService(service = {}, price) {
+  const title = String(service.title || "").trim().toLowerCase();
+  const serviceId = Number(service.id);
+  const paid = Number(price);
+
+  const byTitle = PLAN_CATALOG.find((item) => item.titles.includes(title));
+  if (byTitle) return { plan: byTitle.plan, days: byTitle.days };
+
+  const byId = PLAN_CATALOG.find((item) => item.serviceIds.includes(serviceId));
+  if (byId) return { plan: byId.plan, days: byId.days };
+
+  const byPrice = PLAN_CATALOG.find((item) => item.prices.includes(paid));
+  if (byPrice) return { plan: byPrice.plan, days: byPrice.days };
+
+  if (title.includes("elite") || title.includes("1 year")) return { plan: "Elite", days: 365 };
+  if (title.includes("pro") || title.includes("6 month")) return { plan: "Pro", days: 180 };
+  return { plan: "Starter", days: 15 };
+}
+
+function planDays(planName, days) {
+  const named = PLAN_CATALOG.find((item) => item.plan.toLowerCase() === String(planName || "").toLowerCase());
+  const parsed = Number(days);
+  if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  return named ? named.days : 15;
+}
+
+function expiryMs(value) {
+  if (!value) return NaN;
+  if (typeof value === "number") return value;
+  if (typeof value.toMillis === "function") return value.toMillis();
+  return Date.parse(value);
+}
+
+function isActiveMember(data) {
+  if (!data || data.membership !== true) return false;
+  const ms = expiryMs(data.membershipExpiry || data.vipExpiry);
+  return Number.isFinite(ms) && Date.now() < ms;
 }
 
 async function findUserByEmail(email) {
@@ -31,10 +84,17 @@ async function findUserByEmail(email) {
 }
 
 async function activateUser(uid, email, planInfo, source, purchaseId) {
-  const expiry = new Date(Date.now() + planInfo.days * 24 * 60 * 60 * 1000).toISOString();
-  await db.collection("users").doc(uid).set(
+  const userRef = db.collection("users").doc(uid);
+  const snap = await userRef.get();
+  const current = snap.exists ? snap.data() || {} : {};
+  const now = Date.now();
+  const currentExpiry = expiryMs(current.membershipExpiry);
+  const base = Number.isFinite(currentExpiry) && currentExpiry > now ? currentExpiry : now;
+  const expiry = new Date(base + planInfo.days * DAY_MS).toISOString();
+
+  await userRef.set(
     {
-      email: email || "",
+      email: email || current.email || "",
       membership: true,
       membershipPlan: planInfo.plan,
       membershipExpiry: expiry,
@@ -44,6 +104,7 @@ async function activateUser(uid, email, planInfo, source, purchaseId) {
     },
     { merge: true }
   );
+  return expiry;
 }
 
 exports.topmateWebhook = onRequest({ cors: false }, async (req, res) => {
@@ -69,12 +130,12 @@ exports.topmateWebhook = onRequest({ cors: false }, async (req, res) => {
 
   const purchaseRef = db.collection("purchases").doc(purchaseId);
   const existing = await purchaseRef.get();
-  if (existing.exists && existing.data().activatedUid) {
+  if (existing.exists && existing.data().applied) {
     res.status(200).json({ ok: true, duplicate: true });
     return;
   }
 
-  const planInfo = planFromService(payload.service || {});
+  const planInfo = planFromService(payload.service || {}, payload.price);
   const user = await findUserByEmail(email);
 
   await purchaseRef.set(
@@ -86,16 +147,18 @@ exports.topmateWebhook = onRequest({ cors: false }, async (req, res) => {
       serviceId: payload.service?.id || null,
       serviceTitle: payload.service?.title || null,
       activatedUid: user ? user.uid : null,
+      applied: Boolean(user),
       createdAt: admin.firestore.FieldValue.serverTimestamp()
     },
     { merge: true }
   );
 
+  let expiry = null;
   if (user) {
-    await activateUser(user.uid, email, planInfo, "topmate-webhook", purchaseId);
+    expiry = await activateUser(user.uid, email, planInfo, "topmate-webhook", purchaseId);
   }
 
-  res.status(200).json({ ok: true, activated: Boolean(user) });
+  res.status(200).json({ ok: true, activated: Boolean(user), expiry });
 });
 
 async function requireHttpUser(req) {
@@ -110,18 +173,45 @@ async function requireHttpUser(req) {
 }
 
 async function claimForUser(uid, email) {
-  const snap = await db.collection("purchases").where("email", "==", email).limit(10).get();
+  const snap = await db.collection("purchases").where("email", "==", email).get();
   if (snap.empty) {
     const err = new Error("No Topmate payment found for this email yet.");
     err.status = 404;
     throw err;
   }
-  const purchase = snap.docs[0];
-  const data = purchase.data() || {};
-  const planInfo = { plan: data.plan || "Starter", days: Number(data.days) || 30 };
-  await activateUser(uid, email, planInfo, "topmate-claim", purchase.id);
-  await purchase.ref.set({ activatedUid: uid }, { merge: true });
-  return { ok: true, plan: planInfo.plan };
+
+  const pending = snap.docs
+    .filter((docSnap) => !docSnap.data().applied)
+    .sort((a, b) => {
+      const aTime = a.data().createdAt?.toMillis?.() || 0;
+      const bTime = b.data().createdAt?.toMillis?.() || 0;
+      return aTime - bTime;
+    });
+
+  if (!pending.length) {
+    const userSnap = await db.collection("users").doc(uid).get();
+    if (isActiveMember(userSnap.data() || {})) {
+      return { ok: true, plan: userSnap.data().membershipPlan || "Member", alreadyApplied: true };
+    }
+    const err = new Error("No unused Topmate payment found for this email.");
+    err.status = 404;
+    throw err;
+  }
+
+  let lastPlan = "Starter";
+  let expiry = null;
+  for (const purchase of pending) {
+    const data = purchase.data() || {};
+    const planInfo = {
+      plan: data.plan || "Starter",
+      days: planDays(data.plan, data.days)
+    };
+    expiry = await activateUser(uid, email, planInfo, "topmate-claim", purchase.id);
+    await purchase.ref.set({ activatedUid: uid, applied: true }, { merge: true });
+    lastPlan = planInfo.plan;
+  }
+
+  return { ok: true, plan: lastPlan, expiry };
 }
 
 async function redeemForUser(uid, email, rawCode) {
@@ -145,7 +235,10 @@ async function redeemForUser(uid, email, rawCode) {
       err.status = 409;
       throw err;
     }
-    const planInfo = { plan: data.plan || "Member", days: Number(data.days) || 30 };
+    const planInfo = {
+      plan: data.plan || "Starter",
+      days: planDays(data.plan, data.days)
+    };
     tx.set(codeRef, {
       used: true,
       usedBy: uid,
@@ -154,8 +247,27 @@ async function redeemForUser(uid, email, rawCode) {
     }, { merge: true });
     return planInfo;
   });
-  await activateUser(uid, email, result, "redeem-code", code);
-  return { ok: true, plan: result.plan };
+  const expiry = await activateUser(uid, email, result, "redeem-code", code);
+  return { ok: true, plan: result.plan, expiry };
+}
+
+async function resetCoinsForUser(uid) {
+  const userRef = db.collection("users").doc(uid);
+  const snap = await userRef.get();
+  const data = snap.exists ? snap.data() || {} : {};
+  if (!isActiveMember(data)) {
+    const err = new Error("Coin reset needs an active membership.");
+    err.status = 403;
+    throw err;
+  }
+  await userRef.set(
+    {
+      balance: 10000,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    },
+    { merge: true }
+  );
+  return { ok: true, balance: 10000 };
 }
 
 exports.claimPaidMembership = onCall(async (request) => {
@@ -203,6 +315,20 @@ exports.redeemMembershipCodeHttp = onRequest({ cors: true }, async (req, res) =>
     const user = await requireHttpUser(req);
     const email = String(user.email || "").trim().toLowerCase();
     const result = await redeemForUser(user.uid, email, req.body?.code);
+    res.status(200).json(result);
+  } catch (err) {
+    res.status(err.status || 500).json({ ok: false, error: err.message });
+  }
+});
+
+exports.resetMemberCoinsHttp = onRequest({ cors: true }, async (req, res) => {
+  if (req.method === "OPTIONS") {
+    res.status(204).send("");
+    return;
+  }
+  try {
+    const user = await requireHttpUser(req);
+    const result = await resetCoinsForUser(user.uid);
     res.status(200).json(result);
   } catch (err) {
     res.status(err.status || 500).json({ ok: false, error: err.message });

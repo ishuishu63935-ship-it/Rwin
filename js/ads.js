@@ -14,9 +14,8 @@ function memberFrom(data) {
   const flag = data.membership === true || data.membership === "ACTIVE" || data.isVIP === true;
   if (!flag) return false;
   const exp = data.membershipExpiry || data.vipExpiry;
-  if (!exp) return true;
   const ms = typeof exp === "number" ? exp : Date.parse(exp);
-  return !Number.isFinite(ms) || Date.now() < ms;
+  return Number.isFinite(ms) && Date.now() < ms;
 }
 
 function waitForAuth() {

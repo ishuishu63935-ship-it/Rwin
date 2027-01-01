@@ -39,9 +39,9 @@ window.RWIN_CONFIG = {
   },
 
   plans: [
-    { id: "starter", name: "Starter", priceLabel: "₹9", duration: "Starter pass", topmateKey: "starter" },
-    { id: "pro", name: "Pro", priceLabel: "₹99", duration: "6 months", topmateKey: "pro", featured: true },
-    { id: "elite", name: "Elite", priceLabel: "₹499", duration: "1 year", topmateKey: "elite" }
+    { id: "starter", name: "RWIN Starter VIP Pass", priceLabel: "₹9", duration: "15 days", days: 15, topmateKey: "starter" },
+    { id: "pro", name: "RWIN Pro VIP (6 Months)", priceLabel: "₹99", duration: "180 days", days: 180, topmateKey: "pro", featured: true },
+    { id: "elite", name: "RWIN Elite VIP (1 Year)", priceLabel: "₹499", duration: "365 days", days: 365, topmateKey: "elite" }
   ],
 
   /* Firebase Cloud Functions. Deploy functions, then paste the live URLs if the defaults differ. */
@@ -49,7 +49,8 @@ window.RWIN_CONFIG = {
     region: "us-central1",
     projectId: "rwin-e6021",
     redeemUrl: "https://us-central1-rwin-e6021.cloudfunctions.net/redeemMembershipCodeHttp",
-    claimUrl: "https://us-central1-rwin-e6021.cloudfunctions.net/claimPaidMembershipHttp"
+    claimUrl: "https://us-central1-rwin-e6021.cloudfunctions.net/claimPaidMembershipHttp",
+    resetUrl: "https://us-central1-rwin-e6021.cloudfunctions.net/resetMemberCoinsHttp"
   },
 
   /*

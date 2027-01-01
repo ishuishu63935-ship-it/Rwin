@@ -10,6 +10,8 @@ Demo practice arcade at [https://rwin.space](https://rwin.space). Virtual coins 
 - The other 18 games need membership. Members get all 20 games.
 - Members can reset coins to 10,000 as often as they like. Free users cannot reset.
 - Ads show only to non-members. Members see no ads.
+- Plans: Starter ₹9 = 15 days, Pro ₹99 = 180 days, Elite ₹499 = 365 days.
+- Expiry starts at activation. If a member renews before expiry, the new days are added to the current expiry.
 
 ## Owner settings
 
@@ -36,6 +38,7 @@ A Topmate redirect alone is not safe, because anyone can open a URL like `member
    - `topmateWebhook`
    - `claimPaidMembershipHttp`
    - `redeemMembershipCodeHttp`
+   - `resetMemberCoinsHttp`
 5. Set the function secret/environment variable `TOPMATE_WEBHOOK_KEY` to a long random string.
 
 ### B. Ask Topmate to turn on the webhook
@@ -67,7 +70,7 @@ If the webhook is not enabled yet:
 
 1. Firestore → start collection `membershipCodes`
 2. Document ID = the code, for example `RWIN-7F3K9Q`
-3. Fields: `used` = `false`, `plan` = `Starter` / `Pro` / `Elite`, `days` = `30` / `180` / `365`
+3. Fields: `used` = `false`, `plan` = `Starter` / `Pro` / `Elite`, `days` = `15` / `180` / `365`
 4. Put that unused code in the Topmate digital-product file
 5. The player signs in and redeems it on the membership page
 
@@ -75,7 +78,7 @@ Each code works once. The website cannot mark a code as used or flip membership 
 
 ### E. Manual fallback
 
-Firestore → `users` → player document → set `membership` to boolean `true`.
+Firestore → `users` → player document → set `membership` to boolean `true` and set `membershipExpiry` to a future ISO date. Expired memberships are treated as inactive.
 
 ## Deploy Firestore rules
 
