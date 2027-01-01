@@ -18,7 +18,8 @@
     <section class="hero">
       <div class="kicker">Unlock the full floor</div>
       <h1>Membership opens 18 extra games.</h1>
-      <p>Buy on Topmate with the same email as your RWIN account. After payment, membership turns on, ads turn off, and you can reset to 10,000 coins any time. This is not a cash wallet.</p>
+      <p>Buy on Topmate, then redeem the one-time code. Membership turns ads off and lets you reset to 10,000 coins. This is not a cash wallet.</p>
+      <p class="muted">Topmate पर खरीदें, फिर कोड डालें। मेंबरशिप कैश वॉलेट नहीं है।</p>
       <p id="membershipStatus" class="muted" style="margin-top:8px;">Checking membership...</p>
       <p class="muted">Renewing before expiry adds the new plan length to the current expiry date.</p>
     </section>
@@ -27,13 +28,13 @@
 
     <section class="panel" style="margin-top:12px;">
       <h2>Activate after you pay</h2>
-      <p class="muted">Use the same email on Topmate and RWIN. Then tap Check payment. If your Topmate file contains a membership code, redeem it here.</p>
-      <button class="btn" id="claimBtn" type="button" style="margin-top:10px;">Check payment</button>
+      <p class="muted">Enter the membership code from your Topmate purchase. If you did not receive a code, wait for the owner to activate your RWIN email.</p>
+      <p class="muted">खरीद के बाद मिला कोड यहाँ डालें। कोड न मिले तो ओनर आपके ईमेल से मेंबरशिप चालू कर सकते हैं।</p>
       <div class="field">
-        <label for="redeemCode">Membership code</label>
-        <input id="redeemCode" type="text" placeholder="Enter code from Topmate" autocomplete="off" />
+        <label for="redeemCode">Membership code / मेंबरशिप कोड</label>
+        <input id="redeemCode" type="text" placeholder="RWIN-XXXXXXXXXXXX" autocomplete="off" />
       </div>
-      <button class="btn secondary" id="redeemBtn" type="button" style="margin-top:10px;">Redeem code</button>
+      <button class="btn" id="redeemBtn" type="button" style="margin-top:10px;">Redeem code / कोड इस्तेमाल करें</button>
       <p id="activationNote" class="status"></p>
       <a class="btn ghost" href="https://topmate.io/ishu_ishu10/" target="_blank" rel="noopener noreferrer" style="margin-top:10px;">Open Topmate profile</a>
     </section>

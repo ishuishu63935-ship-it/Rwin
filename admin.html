@@ -3,29 +3,85 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RWIN — Owner membership guide</title>
+  <title>RWIN — Admin</title>
   <link rel="stylesheet" href="css/rwin.css" />
 </head>
 <body>
   <div class="rwin-app">
     <div class="demo-banner">Demo only, virtual coins, no real money</div>
-    <section class="legal-card">
-      <h2>Activate a member</h2>
-      <p>The website cannot write the membership flag. Use one of these owner methods.</p>
-      <h3>1. Instant webhook</h3>
-      <p>After Cloud Functions are deployed and Topmate enables the webhook, a paid purchase activates the matching RWIN email automatically.</p>
-      <h3>2. Redeem code</h3>
-      <p>Create a document in Firestore collection <code>membershipCodes</code>. The document ID is the code, for example <code>RWIN-AB12CD</code>. Fields: <code>used: false</code>, <code>plan: "Starter"</code>, <code>days: 15</code> (or Pro/180, Elite/365). Put that code in the Topmate product file. The player redeems it on the membership page.</p>
-      <h3>3. Manual Firebase switch</h3>
-      <ol>
-        <li>Open Firestore → <strong>users</strong>.</li>
-        <li>Find the player by email or Auth UID.</li>
-        <li>Set <code>membership</code> to boolean <code>true</code>.</li>
-        <li>Set <code>membershipExpiry</code> to a future ISO date. Expired memberships are inactive.</li>
-        <li>Optional: set <code>membershipPlan</code> to Starter, Pro, or Elite.</li>
-      </ol>
-      <a class="btn" href="game.html">Back to lobby</a>
+    <header class="topbar">
+      <div class="brand">RWIN<small>ADMIN</small></div>
+      <a class="btn ghost" href="game.html" style="width:auto;padding:8px 12px;">Lobby</a>
+    </header>
+
+    <section class="panel" id="adminLogin">
+      <h2>Admin sign in</h2>
+      <p class="muted">Only accounts listed in Firestore <code>admins/{uid}</code> can use this page.</p>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" />
+      </div>
+      <button class="btn" id="adminLoginBtn" type="button" style="margin-top:12px;">Sign in</button>
     </section>
+
+    <div id="adminApp" hidden>
+      <section class="panel">
+        <h2>Signed in</h2>
+        <p class="muted" id="adminEmail"></p>
+        <button class="btn secondary" id="adminLogoutBtn" type="button">Logout</button>
+      </section>
+
+      <section class="panel">
+        <h2>Generate one-time codes</h2>
+        <div class="field">
+          <label for="codePlan">Plan</label>
+          <select id="codePlan">
+            <option value="Starter">Starter · 15 days</option>
+            <option value="Pro">Pro · 180 days</option>
+            <option value="Elite">Elite · 365 days</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="codeCount">How many codes</label>
+          <input id="codeCount" type="number" min="1" max="50" value="5" />
+        </div>
+        <button class="btn" id="generateBtn" type="button" style="margin-top:12px;">Generate codes</button>
+        <div class="field">
+          <label for="generatedCodes">New codes</label>
+          <textarea id="generatedCodes" rows="6" readonly></textarea>
+        </div>
+        <button class="btn secondary" id="copyCodesBtn" type="button" style="margin-top:8px;">Copy codes</button>
+      </section>
+
+      <section class="panel">
+        <h2>Activate by email</h2>
+        <div class="field">
+          <label for="memberEmail">Player email</label>
+          <input id="memberEmail" type="email" />
+        </div>
+        <div class="field">
+          <label for="memberPlan">Plan</label>
+          <select id="memberPlan">
+            <option value="Starter">Starter · 15 days</option>
+            <option value="Pro">Pro · 180 days</option>
+            <option value="Elite">Elite · 365 days</option>
+          </select>
+        </div>
+        <button class="btn" id="activateBtn" type="button" style="margin-top:12px;">Activate / extend</button>
+      </section>
+
+      <section class="panel">
+        <h2>Recent members</h2>
+        <ul class="history-list" id="memberList"></ul>
+      </section>
+    </div>
+
+    <p id="adminStatus" class="status"></p>
   </div>
+  <script type="module" src="js/admin.js"></script>
 </body>
 </html>

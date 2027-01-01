@@ -2,106 +2,63 @@
 
 Demo practice arcade at [https://rwin.space](https://rwin.space). Virtual coins only. No real money, deposits, withdrawals, or cash-out.
 
+This site runs on Firebase **Spark** (free). Cloud Functions are not required.
+
 ## What players get
 
 - Sign in with Firebase email and password.
 - Every new account starts with **10,000 virtual coins**.
 - **Aviator** and **Colour Trading** are free for every signed-in user.
 - The other 18 games need membership. Members get all 20 games.
-- Members can reset coins to 10,000 as often as they like. Free users cannot reset.
+- Active members can reset coins to 10,000. Free or expired members cannot.
 - Ads show only to non-members. Members see no ads.
 - Plans: Starter ₹9 = 15 days, Pro ₹99 = 180 days, Elite ₹499 = 365 days.
 - Expiry starts at activation. If a member renews before expiry, the new days are added to the current expiry.
 
-## Owner settings
+## Make yourself admin
 
-Edit **one file**: [`js/config.js`](js/config.js)
+1. Sign in to RWIN once with the owner email so Firebase creates the account.
+2. Firebase Console → Authentication → copy that user's **UID**.
+3. Firestore → start collection `admins`.
+4. Document ID = that UID. Add any field, for example `role: owner`.
+5. Open [https://rwin.space/admin.html](https://rwin.space/admin.html) and sign in with the same account.
 
-- Topmate profile: `https://topmate.io/ishu_ishu10/`
-- Product links: Starter, Pro, Elite
-- Adsterra units in `ads`
+Only UIDs with an `admins/{uid}` document can generate codes or activate members.
 
-## Instant membership after Topmate payment
+## Generate codes and deliver them
 
-A Topmate redirect alone is not safe, because anyone can open a URL like `membership.html?paid=1`. Activation is done on the server.
+1. Open `admin.html`.
+2. Choose Starter / Pro / Elite and how many codes.
+3. Tap **Generate codes**, then **Copy codes**.
+4. After a Topmate payment, send one unused code to the buyer, or put codes in the Topmate product file.
+5. The buyer signs in and redeems the code on the membership page.
 
-### A. Deploy Firebase pieces
+Each code works once. Codes are long random strings and cannot be listed by normal users.
 
-1. Upgrade the Firebase project **rwin-e6021** to the **Blaze** plan. Cloud Functions need Blaze.
-2. Install the Firebase CLI and log in.
-3. From this repo run:
-   ```bash
-   cd functions && npm install && cd ..
-   firebase deploy --only functions,firestore:rules
-   ```
-4. In Firebase Console → Functions, confirm these exist:
-   - `topmateWebhook`
-   - `claimPaidMembershipHttp`
-   - `redeemMembershipCodeHttp`
-   - `resetMemberCoinsHttp`
-5. Set the function secret/environment variable `TOPMATE_WEBHOOK_KEY` to a long random string.
+## Activate by email
 
-### B. Ask Topmate to turn on the webhook
+If a buyer paid but has no code:
 
-Topmate webhooks are enabled by their team, not a public dashboard switch.
+1. Open `admin.html`.
+2. Enter their RWIN email and choose the plan.
+3. Tap **Activate / extend**.
 
-Email **dinesh@topmate.io** and ask them to enable the booking webhook for `ishu_ishu10`.
-
-Send:
-
-- Webhook URL: `https://us-central1-rwin-e6021.cloudfunctions.net/topmateWebhook`
-- Header key: the same `TOPMATE_WEBHOOK_KEY` you set in Firebase
-
-The webhook fires after a paid booking and includes `consumer_email`. The function finds that RWIN account and sets `membership: true`.
-
-### C. Set the Topmate thank-you redirect
-
-In the Topmate dashboard, set each RWIN product redirect URL to:
-
-`https://rwin.space/membership.html?paid=1`
-
-The membership page then checks the signed-in email and unlocks the account as soon as the webhook has recorded the payment.
-
-Buyers must use the **same email** on Topmate and RWIN.
-
-### D. Backup: one-time codes
-
-If the webhook is not enabled yet:
-
-1. Firestore → start collection `membershipCodes`
-2. Document ID = the code, for example `RWIN-7F3K9Q`
-3. Fields: `used` = `false`, `plan` = `Starter` / `Pro` / `Elite`, `days` = `15` / `180` / `365`
-4. Put that unused code in the Topmate digital-product file
-5. The player signs in and redeems it on the membership page
-
-Each code works once. The website cannot mark a code as used or flip membership by itself.
-
-### E. Manual fallback
-
-Firestore → `users` → player document → set `membership` to boolean `true` and set `membershipExpiry` to a future ISO date. Expired memberships are treated as inactive.
+Renewing before expiry adds the new days to the current expiry.
 
 ## Deploy Firestore rules
-
-If you did not deploy rules with the command above:
 
 1. Firebase Console → Firestore Database → **Rules**
 2. Paste [`firestore.rules`](firestore.rules)
 3. Publish
 
-Users can read and update only their own coin balance. Membership, purchases, and redeem codes cannot be changed from the browser.
+The website never calls Cloud Functions. The `functions/` folder is kept only for a future Blaze upgrade.
 
-## Ads
+## Local rules tests
 
-Adsterra codes live in `js/config.js`. They load only after the site confirms the visitor is not a member. Game pages show the native banner, 320×50 banner, and sponsored link below the table. Popunder / social-bar scripts load on lobby and account pages only, so they do not cover game controls.
+```bash
+npx firebase emulators:exec --only firestore "node tests/rules.test.mjs"
+```
 
 ## Hosting
 
-This site stays on **GitHub Pages** with `CNAME` = `rwin.space`. Do not move the live domain to Firebase Hosting. Cloud Functions run on Firebase; the website stays on GitHub Pages.
-
-## Local check
-
-```bash
-python3 -m http.server 8080
-```
-
-Then open `http://localhost:8080`.
+This site stays on **GitHub Pages** with `CNAME` = `rwin.space`.

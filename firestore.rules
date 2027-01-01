@@ -9,38 +9,129 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function expiryTime(data) {
+      return data.membershipExpiry is timestamp
+        ? data.membershipExpiry
+        : timestamp.value(data.membershipExpiry);
+    }
+
+    function membershipActive(data) {
+      return data.membership == true
+        && data.membershipExpiry != null
+        && expiryTime(data) > request.time;
+    }
+
     function membershipUnchanged() {
       return request.resource.data.membership == resource.data.membership
         && request.resource.data.membershipPlan == resource.data.membershipPlan
         && request.resource.data.membershipExpiry == resource.data.membershipExpiry;
     }
 
-    // Membership expiry is enforced by Cloud Functions for resets and by the client
-    // for locks/ads. Gameplay balance writes stay allowed so a win can land on 10000.
+    function validPlanDays(plan, days) {
+      return (plan == 'Starter' && days == 15)
+        || (plan == 'Pro' && days == 180)
+        || (plan == 'Elite' && days == 365);
+    }
+
+    function resetToTenThousand() {
+      return membershipActive(resource.data)
+        && request.resource.data.balance == 10000
+        && membershipUnchanged();
+    }
+
+    function redeemingOwnCode(userId) {
+      let code = request.resource.data.lastRedeemCode;
+      let codePath = /databases/$(database)/documents/membershipCodes/$(code);
+      return code is string
+        && exists(codePath)
+        && get(codePath).data.used == false
+        && existsAfter(codePath)
+        && getAfter(codePath).data.used == true
+        && getAfter(codePath).data.usedBy == userId
+        && request.resource.data.membership == true
+        && request.resource.data.membershipPlan == get(codePath).data.plan
+        && request.resource.data.membershipExpiry is timestamp
+        && request.resource.data.balance == resource.data.balance
+        && request.resource.data.email == resource.data.email
+        && expiryMatchesCode(get(codePath).data.days);
+    }
+
+    function expiryMatchesCode(days) {
+      let base = membershipActive(resource.data)
+        ? expiryTime(resource.data)
+        : request.time;
+      let expected = base + duration.value(days, 'd');
+      return request.resource.data.membershipExpiry >= expected - duration.value(5, 'm')
+        && request.resource.data.membershipExpiry <= expected + duration.value(5, 'm');
+    }
 
     match /users/{userId} {
-      allow read: if isOwner(userId);
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
 
       allow create: if isOwner(userId)
         && request.resource.data.membership == false
         && request.resource.data.balance == 10000
         && request.resource.data.email == request.auth.token.email;
 
-      allow update: if isOwner(userId)
-        && membershipUnchanged()
-        && request.resource.data.balance is number
-        && request.resource.data.balance >= 0
-        && request.resource.data.balance <= 10000000
-        && request.resource.data.email == resource.data.email;
+      allow update: if (
+          isOwner(userId)
+          && request.resource.data.balance is number
+          && request.resource.data.balance >= 0
+          && request.resource.data.balance <= 10000000
+          && request.resource.data.email == resource.data.email
+          && (
+            (membershipUnchanged()
+              && (
+                request.resource.data.balance != 10000
+                || resource.data.balance == 10000
+                || membershipActive(resource.data)
+              )
+            )
+            || redeemingOwnCode(userId)
+          )
+        )
+        || (
+          isAdmin()
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.membership == true
+          && request.resource.data.membershipPlan in ['Starter', 'Pro', 'Elite']
+          && request.resource.data.membershipExpiry is timestamp
+          && request.resource.data.membershipExpiry > request.time
+        );
 
       allow delete: if false;
     }
 
-    match /purchases/{purchaseId} {
-      allow read, write: if false;
+    match /membershipCodes/{codeId} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.used == false
+        && validPlanDays(request.resource.data.plan, request.resource.data.days);
+
+      allow update: if signedIn()
+        && resource.data.used == false
+        && request.resource.data.used == true
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.plan == resource.data.plan
+        && request.resource.data.days == resource.data.days;
+
+      allow delete: if false;
     }
 
-    match /membershipCodes/{codeId} {
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    match /purchases/{purchaseId} {
       allow read, write: if false;
     }
 
