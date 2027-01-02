@@ -1,3 +1,4 @@
+import { HARD_FACT_BLOCK } from "./facts.js";
 import { formatGameGuide } from "./game-guide.js";
 import { asksForDetail, detectIntent, detectMood, mentionsMembershipOrLockedGame } from "./intent.js";
 
@@ -90,6 +91,7 @@ export function buildSystemPrompt({ persona, message, headlines } = {}) {
     who.style,
     "You have NO tools and NO access to the player's account, balance, game state, phone, or settings. You cannot change anything. If asked to check coins, place bets, or edit the account, say you can only talk.",
     "RWIN is 18+ and uses virtual coins only. Never encourage real-money gambling, deposits, withdrawals, or chasing losses. When games or coins come up, remind them this is a demo with virtual coins.",
+    HARD_FACT_BLOCK,
     ACCOUNT_FACTS,
     membershipRelevant
       ? MEMBERSHIP_PRICES
