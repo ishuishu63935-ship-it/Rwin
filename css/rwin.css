@@ -72,6 +72,7 @@ button { cursor: pointer; }
   padding: 12px;
   box-shadow: var(--shadow);
   margin-bottom: 12px;
+  flex-wrap: wrap;
 }
 
 .brand {
@@ -327,6 +328,77 @@ button { cursor: pointer; }
   font-weight: 800;
 }
 .bottom-nav a.active, .rwin-bottom-nav a.active { color: var(--gold); }
+
+.rwin-progress-chip {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  background: rgba(232, 200, 114, 0.12);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold-2);
+}
+.xp-track {
+  height: 8px;
+  background: #241f33;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 10px 0 6px;
+}
+.xp-track > div {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #e8c872, #3dd68c);
+}
+.achieve-grid { display: grid; gap: 8px; margin-top: 10px; }
+.achieve-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--card-2);
+}
+.achieve-card.locked { opacity: 0.55; }
+.achieve-card span { float: right; font-size: 11px; color: var(--gold); }
+.achieve-card p { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.lead-row {
+  display: grid;
+  grid-template-columns: 36px 1fr auto auto;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.rwin-bonus-modal, .rwin-levelup {
+  position: fixed;
+  inset: 0;
+  z-index: 100002;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 6, 11, 0.72);
+  padding: 18px;
+}
+.rwin-bonus-card, .rwin-levelup {
+  width: min(360px, 100%);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  text-align: center;
+}
+.rwin-levelup {
+  inset: auto;
+  left: 50%;
+  top: 18%;
+  transform: translateX(-50%);
+  background: transparent;
+  pointer-events: none;
+}
+.rwin-levelup strong { display: block; font-size: 28px; color: var(--gold); }
+
 
 .rwin-boot-overlay, .rwin-lock-screen {
   position: fixed;

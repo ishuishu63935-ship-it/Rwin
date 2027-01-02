@@ -16,6 +16,12 @@
     <section class="panel">
       <h2 id="profileEmail">Loading...</h2>
       <p class="muted" id="membershipBadge">FREE PLAN</p>
+      <div class="rwin-progress-chip" id="rwin-progress-chip">
+        <span data-rwin-level>Lv 1</span>
+        <span data-rwin-streak>🔥 0</span>
+      </div>
+      <div class="xp-track"><div id="xpFill"></div></div>
+      <p class="muted" id="xpLabel">0/40 XP</p>
       <div class="stats-row" style="margin-top:12px;">
         <div class="stat-card">
           <div class="stat-label">Virtual coins</div>
@@ -30,6 +36,10 @@
       <p class="muted">Expires: <span id="expiryVal">—</span></p>
       <button class="btn secondary" id="logoutBtn" type="button" style="margin-top:12px;">Logout</button>
     </section>
+    <section class="panel">
+      <h2>Achievements</h2>
+      <div id="achievementList" class="achieve-grid"></div>
+    </section>
     <footer class="site-footer">
       <div>Demo only, virtual coins, no real money.</div>
       <div>18+ only. Play responsibly.</div>
@@ -37,7 +47,7 @@
   </div>
   <nav class="bottom-nav">
     <a href="game.html"><span>🏠</span><span>Lobby</span></a>
-    <a href="membership.html"><span>👑</span><span>Member</span></a>
+    <a href="leaderboard.html"><span>🏆</span><span>Ranks</span></a>
     <a href="wallet.html"><span>🪙</span><span>Coins</span></a>
     <a href="profile.html" class="active"><span>👤</span><span>Profile</span></a>
   </nav>

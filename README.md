@@ -57,6 +57,8 @@ Renewing before expiry adds the new days to the current expiry.
 
 The website never calls Cloud Functions. The `functions/` folder is kept only for a future Blaze upgrade.
 
+Daily bonus, XP, achievements, and the leaderboard need the updated [`firestore.rules`](firestore.rules) published in the Firebase console. The site does not publish those rules by itself.
+
 ## Local rules tests
 
 ```bash

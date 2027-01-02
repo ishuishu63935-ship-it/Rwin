@@ -17,6 +17,20 @@ import {
 import { auth, db } from "./firebase-app.js";
 import { maybeLoadAds } from "./ads.js";
 import { cleanBalance, createBalanceSync } from "./balance-sync.js";
+import {
+  consumeProgressDirty,
+  ensureProgressChrome,
+  flushOpenRound,
+  hydrateProgress,
+  isProgressDirty,
+  loadLeaderboard,
+  maybeShowDailyBonus,
+  paintProgressChrome,
+  progressWriteFields,
+  renderAchievements,
+  setProgressDirtyHandler,
+  writeLeaderboardIfNeeded
+} from "./play-progress.js";
 
 const cfg = window.RWIN_CONFIG;
 const STARTING = Number(cfg?.startingCoins || 10000);
@@ -27,12 +41,18 @@ const balanceSync = createBalanceSync({
   save: async (balance) => {
     const user = auth.currentUser;
     if (!user) return;
-    await updateDoc(doc(db, "users", user.uid), {
+    const payload = {
       balance: cleanBalance(balance),
       updatedAt: serverTimestamp()
-    });
+    };
+    if (isProgressDirty()) Object.assign(payload, progressWriteFields());
+    await updateDoc(doc(db, "users", user.uid), payload);
+    consumeProgressDirty();
+    await writeLeaderboardIfNeeded(true).catch(() => {});
   }
 });
+
+setProgressDirtyHandler(() => balanceSync.markDirty());
 
 export function rootPrefix() {
   return location.pathname.includes("/play/") || location.pathname.includes("/games/") ? "../" : "";
@@ -112,7 +132,8 @@ export function flushBalanceSave() {
 }
 
 export function hasUnsavedBalance() {
-  return balanceSync.hasUnsaved();
+  flushOpenRound();
+  return balanceSync.hasUnsaved() || isProgressDirty();
 }
 
 export function getLastSavedBalance() {
@@ -130,9 +151,14 @@ function cacheUser(data) {
     balance: cleanBalance(data.balance),
     membership: isMember(data),
     membershipPlan: data.membershipPlan || (isMember(data) ? "Member" : "Free"),
-    membershipExpiry: data.membershipExpiry || data.vipExpiry || null
+    membershipExpiry: data.membershipExpiry || data.vipExpiry || null,
+    level: data.level || 1,
+    streak: data.streak || 0,
+    xp: data.xp || 0
   };
-  if (!hasUnsavedBalance()) applyRemoteBalance(snapshot.balance);
+  hydrateProgress(data);
+  paintProgressChrome(data);
+  if (!balanceSync.hasUnsaved()) applyRemoteBalance(snapshot.balance);
   localStorage.setItem("rwinGame", JSON.stringify(snapshot));
   localStorage.setItem("rwin_user_email", snapshot.email);
   if (!hasUnsavedBalance()) markBalanceSynced(snapshot.balance);
@@ -388,7 +414,7 @@ export function bottomNav(active) {
   return `
     <nav class="bottom-nav">
       ${item("game.html", "🏠", "Lobby", "lobby")}
-      ${item("membership.html", "👑", "Member", "member")}
+      ${item("leaderboard.html", "🏆", "Ranks", "ranks")}
       ${item("wallet.html", "🪙", "Coins", "wallet")}
       ${item("profile.html", "👤", "Profile", "profile")}
     </nav>
@@ -520,6 +546,8 @@ async function handleLobbyPage() {
     data = next;
     cacheUser(next);
     renderLobby(next);
+    ensureProgressChrome();
+    maybeShowDailyBonus();
   });
   maybeLoadAds().catch(() => {});
 
@@ -636,9 +664,27 @@ async function handleProfilePage() {
   subscribeUserDoc(user, (next) => {
     cacheUser(next);
     paint(next);
+    ensureProgressChrome();
+    renderAchievements();
   });
   document.getElementById("logoutBtn")?.addEventListener("click", logout);
   maybeLoadAds().catch(() => {});
+}
+
+async function handleLeaderboardPage() {
+  const user = await requireUser();
+  if (!user) return;
+  document.documentElement.classList.remove("rwin-auth-pending");
+  subscribeUserDoc(user, (next) => {
+    cacheUser(next);
+    ensureProgressChrome();
+  });
+  await loadLeaderboard("all").catch((err) => {
+    const host = document.getElementById("leaderboardList");
+    if (host) host.textContent = err.message || "Could not load ranks.";
+  });
+  document.getElementById("rankAllBtn")?.addEventListener("click", () => loadLeaderboard("all"));
+  document.getElementById("rankWeekBtn")?.addEventListener("click", () => loadLeaderboard("weekly"));
 }
 
 async function handlePublicPage() {
@@ -656,6 +702,7 @@ else if (page === "lobby") handleLobbyPage();
 else if (page === "membership") handleMembershipPage();
 else if (page === "wallet") handleWalletPage();
 else if (page === "profile") handleProfilePage();
+else if (page === "leaderboard") handleLeaderboardPage();
 else if (page === "public") handlePublicPage();
 
 window.rwinLogout = logout;
