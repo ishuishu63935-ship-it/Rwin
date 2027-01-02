@@ -21,6 +21,18 @@ const CELEB = [
   "match", "song", "music", "singer", "gaana", "hero", "heroine"
 ];
 
+const LOCKED_GAMES = [
+  "roulette", "blackjack", "teen", "patti", "rummy", "mines", "andar", "bahar",
+  "baccarat", "sic", "vortex", "chicken", "penalty", "crypto", "fortune", "slots",
+  "hilow", "hi-lo", "7 up", "dragon", "tiger", "coin flip", "locked game",
+  "lock game", "member game", "18 games"
+];
+
+const DETAIL = [
+  "detail", "details", "in detail", "step by step", "full rules", "poora",
+  "vistaar", "samjha do ache se", "explain fully", "deep dive"
+];
+
 function hasAny(text, words) {
   return words.some((word) => text.includes(word));
 }
@@ -32,6 +44,16 @@ export function detectIntent(message) {
   if (hasAny(text, TEACH)) return "teach";
   if (hasAny(text, CELEB)) return "celebrity";
   return "chat";
+}
+
+export function mentionsMembershipOrLockedGame(message) {
+  const text = String(message || "").toLowerCase();
+  return hasAny(text, MEMBERSHIP) || hasAny(text, LOCKED_GAMES) || /\blocked\b/.test(text);
+}
+
+export function asksForDetail(message) {
+  const text = String(message || "").toLowerCase();
+  return hasAny(text, DETAIL);
 }
 
 export function detectMood(message) {

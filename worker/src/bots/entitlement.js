@@ -22,17 +22,23 @@ export function isActiveMember(userDoc, nowMs = Date.now()) {
   return Number.isFinite(expiry) && nowMs < expiry;
 }
 
+export function trialDaysLeftFromCreated(createdAt, nowMs = Date.now()) {
+  const createdMs = parseTimeMs(createdAt);
+  if (!Number.isFinite(createdMs)) return 0;
+  const daysSince = Math.max(0, Math.floor((nowMs - createdMs) / DAY_MS));
+  return Math.max(0, TRIAL_DAYS - daysSince);
+}
+
 export function trialState(createdAt, nowMs = Date.now()) {
   const createdMs = parseTimeMs(createdAt);
+  const trialDaysLeft = trialDaysLeftFromCreated(createdAt, nowMs);
   if (!Number.isFinite(createdMs)) {
     return { inTrial: false, trialDaysLeft: 0, createdMs: NaN };
   }
   const ends = createdMs + TRIAL_DAYS * DAY_MS;
-  const remaining = ends - nowMs;
-  if (remaining <= 0) return { inTrial: false, trialDaysLeft: 0, createdMs };
   return {
-    inTrial: true,
-    trialDaysLeft: Math.max(1, Math.ceil(remaining / DAY_MS)),
+    inTrial: nowMs < ends,
+    trialDaysLeft,
     createdMs
   };
 }
@@ -46,7 +52,7 @@ export function evaluateEntitlement({ userDoc, authCreatedAt, nowMs = Date.now()
     allowed,
     member,
     inTrial: trial.inTrial,
-    trialDaysLeft: member ? 0 : trial.trialDaysLeft,
+    trialDaysLeft: trial.trialDaysLeft,
     reason: allowed ? (member ? "member" : "trial") : "expired",
     createdAt: createdAt || null
   };

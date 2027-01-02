@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateEntitlement, isActiveMember, parseTimeMs, trialState, upsellPayload } from "../src/bots/entitlement.js";
+import { evaluateEntitlement, isActiveMember, parseTimeMs, trialDaysLeftFromCreated, trialState, upsellPayload } from "../src/bots/entitlement.js";
 import { consumeRateLimit, istDayStamp, rateLimitKey, readRateLimit } from "../src/bots/rate-limit.js";
-import { buildChatMessages, buildSystemPrompt, clipHistory, formatHeadlines, normalizePersona } from "../src/bots/prompt.js";
+import { buildChatMessages, buildSystemPrompt, clipHistory, formatHeadlines, normalizePersona, shortenSpokenReply, stripSpokenMarkdown } from "../src/bots/prompt.js";
 import { gameGuideCount } from "../src/bots/game-guide.js";
 import { detectIntent, detectMood } from "../src/bots/intent.js";
 import { dedupeHeadlines, parseRssItems } from "../src/bots/rss.js";
@@ -63,6 +63,28 @@ test("members stay entitled after the trial ends", () => {
   });
   assert.equal(result.allowed, true);
   assert.equal(result.reason, "member");
+  assert.equal(result.trialDaysLeft, 0);
+});
+
+test("trialDaysLeft is independent of membership", () => {
+  const created = "2027-01-02T08:00:00.000Z";
+  const now = Date.parse("2027-01-02T14:00:00.000Z");
+  assert.equal(trialDaysLeftFromCreated(created, now), 7);
+  const memberToday = evaluateEntitlement({
+    userDoc: {
+      membership: true,
+      membershipExpiry: "2027-02-01T00:00:00.000Z",
+      createdAt: created
+    },
+    nowMs: now
+  });
+  assert.equal(memberToday.member, true);
+  assert.equal(memberToday.trialDaysLeft, 7);
+  const later = evaluateEntitlement({
+    userDoc: { membership: false, createdAt: created },
+    nowMs: Date.parse("2027-01-05T08:00:00.000Z")
+  });
+  assert.equal(later.trialDaysLeft, 4);
 });
 
 test("expired free accounts are blocked and shown membership plans", () => {
@@ -118,11 +140,36 @@ test("prompt builder includes persona, talk-only rules, all 20 games, and headli
   assert.match(prompt, /NO tools/);
   assert.match(prompt, /Tele-MANAS 14416/);
   assert.match(prompt, /virtual coins/);
-  assert.match(prompt, /Starter ₹9/);
+  assert.match(prompt, /10,000 free virtual coins/);
+  assert.match(prompt, /Aviator and Colour Trading are free/);
+  assert.match(prompt, /other 18 games/);
+  assert.match(prompt, /plain text only/);
+  assert.doesNotMatch(prompt, /Starter ₹9/);
   assert.match(prompt, /Colour Trading/);
   assert.match(prompt, /Crypto Trader/);
   assert.match(prompt, /India wins practice match/);
   assert.match(prompt, /Detected intent: teach/);
+});
+
+test("membership prices appear only when membership or locked games are asked", () => {
+  const membership = buildSystemPrompt({ persona: "naffy", message: "membership plans kya hain" });
+  assert.match(membership, /Starter ₹9/);
+  assert.match(membership, /Pro ₹99/);
+  const locked = buildSystemPrompt({ persona: "raij", message: "Roulette kaise khelte hain?" });
+  assert.match(locked, /Elite ₹499/);
+  const chat = buildSystemPrompt({ persona: "raij", message: "aaj mood off hai" });
+  assert.doesNotMatch(chat, /Starter ₹9/);
+  assert.match(chat, /Do not mention membership prices/);
+});
+
+test("spoken replies drop markdown and stay short unless detail is asked", () => {
+  const raw = "## Tip\n**Pehle** coins lo\n- yeh galat hai\nAviator free hai. Colour Trading bhi free hai. Baaki tables membership se khulte hain. Demo coins hain. Extra line one. Extra line two.";
+  assert.equal(stripSpokenMarkdown("**Hello** *dost*"), "Hello dost");
+  const short = shortenSpokenReply(raw, "aviator tips");
+  assert.doesNotMatch(short, /[*#]/);
+  assert.equal(short.split(/(?<=[.!?।])\s+/).length <= 5, true);
+  const detailed = shortenSpokenReply(raw, "poora detail mein samjhao");
+  assert.match(detailed, /Extra line two/);
 });
 
 test("chat history keeps only the last 8 turns", () => {

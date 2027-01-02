@@ -3,7 +3,7 @@ import { getDoc, lookupAuthCreatedAt } from "../firestore.js";
 import { runChat, transcribeAudio } from "./ai.js";
 import { evaluateEntitlement, upsellPayload } from "./entitlement.js";
 import { readStoredNews } from "./news.js";
-import { buildChatMessages, normalizePersona } from "./prompt.js";
+import { buildChatMessages, normalizePersona, shortenSpokenReply } from "./prompt.js";
 import { consumeRateLimit, readRateLimit } from "./rate-limit.js";
 
 const MAX_AUDIO_BYTES = 1_500_000;
@@ -79,7 +79,7 @@ async function replyWithModel(env, { persona, message, history }) {
   const headlines = await loadHeadlines(env);
   const messages = buildChatMessages({ persona, message, history, headlines });
   const result = await runChat(env.AI, messages);
-  return result.text;
+  return shortenSpokenReply(result.text, message);
 }
 
 export async function handleBotStatus(request, env, helpers) {
