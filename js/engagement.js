@@ -49,6 +49,53 @@ export function canClaimBonus(lastBonusDate, today = istDateString()) {
   return lastBonusDate !== today;
 }
 
+export function bonusModalState(lastBonusDate, streak, today = istDateString()) {
+  const claimed = !canClaimBonus(lastBonusDate, today);
+  const next = claimed ? Math.max(1, Math.floor(Number(streak) || 1)) : nextStreak(lastBonusDate, streak, today);
+  return {
+    claimed,
+    streak: next,
+    bonus: bonusForStreak(next),
+    buttonLabel: claimed ? "Claimed today" : "Claim bonus",
+    detail: claimed
+      ? `Already claimed for ${today} IST. Next bonus unlocks after midnight IST.`
+      : `Streak day ${Math.min(next, 7)}. Virtual coins only — no real money.`
+  };
+}
+
+export function createRoundTracker() {
+  let open = null;
+
+  function settle(balanceAfter) {
+    if (!open) return null;
+    const stake = Math.max(0, open.balanceBefore - open.afterBet);
+    const payout = Math.max(0, balanceAfter - open.afterBet);
+    const result = {
+      stake,
+      payout,
+      balanceBefore: open.balanceBefore,
+      balanceAfter,
+      won: payout > stake || balanceAfter > open.balanceBefore
+    };
+    open = null;
+    return result;
+  }
+
+  function note(previous, next) {
+    const before = Math.max(0, Math.floor(Number(previous) || 0));
+    const after = Math.max(0, Math.floor(Number(next) || 0));
+    if (after < before) {
+      const settled = open ? settle(before) : null;
+      open = { balanceBefore: before, afterBet: after };
+      return { type: "bet", settled, stake: before - after };
+    }
+    if (after > before && open) return { type: "win", settled: settle(after) };
+    return { type: "none", settled: null };
+  }
+
+  return { note, flush: settle, current: () => open };
+}
+
 export function levelFromXp(xp) {
   let level = 1;
   let need = 40;

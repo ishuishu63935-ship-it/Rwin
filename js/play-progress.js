@@ -4,7 +4,9 @@ import {
   ACHIEVEMENTS,
   applyRound,
   bonusForStreak,
+  bonusModalState,
   canClaimBonus,
+  createRoundTracker,
   istDateString,
   maskEmail,
   nextStreak,
@@ -17,8 +19,10 @@ let progress = normalizeProgress();
 let dirty = false;
 let lastLeaderboardXp = -1;
 let lastLeaderboardLevel = -1;
-let roundOpen = null;
-let settleTimer = null;
+const roundTracker = createRoundTracker();
+let roundGameId = "";
+let claimingBonus = false;
+let bonusModalDismissed = false;
 let onDirty = () => {};
 
 export function setProgressDirtyHandler(fn) {
@@ -27,7 +31,21 @@ export function setProgressDirtyHandler(fn) {
 
 export function hydrateProgress(data) {
   const remote = normalizeProgress(data || {});
-  if (dirty && progress.xp > remote.xp) return progress;
+  if (progress.lastBonusDate && progress.lastBonusDate > (remote.lastBonusDate || "")) {
+    remote.lastBonusDate = progress.lastBonusDate;
+    remote.streak = Math.max(remote.streak, progress.streak);
+    remote.achievements = [...new Set([...(remote.achievements || []), ...(progress.achievements || [])])];
+  }
+  if (dirty && progress.xp > remote.xp) {
+    remote.xp = progress.xp;
+    remote.level = progress.level;
+    remote.roundsPlayed = Math.max(remote.roundsPlayed, progress.roundsPlayed);
+    remote.gamesPlayed = [...new Set([...(remote.gamesPlayed || []), ...(progress.gamesPlayed || [])])];
+    remote.achievements = [...new Set([...(remote.achievements || []), ...(progress.achievements || [])])];
+    remote.weeklyXp = Math.max(remote.weeklyXp, progress.weeklyXp);
+    progress = remote;
+    return progress;
+  }
   progress = remote;
   dirty = false;
   return progress;
@@ -171,48 +189,37 @@ function announceUnlocks(ids) {
   });
 }
 
-function settleRound(balanceAfter) {
-  if (!roundOpen) return;
-  const stake = Math.max(0, roundOpen.balanceBefore - roundOpen.afterBet);
-  const payout = Math.max(0, balanceAfter - roundOpen.afterBet);
+function applySettledRound(settled, gameId) {
+  if (!settled) return;
   const result = applyRound(progress, {
-    gameId: roundOpen.gameId,
-    stake,
-    payout,
-    balanceBefore: roundOpen.balanceBefore,
-    balanceAfter
+    gameId,
+    stake: settled.stake,
+    payout: settled.payout,
+    balanceBefore: settled.balanceBefore,
+    balanceAfter: settled.balanceAfter
   });
   progress = result.progress;
   markDirty();
   paintProgressChrome();
   if (result.won) burstConfetti({ big: result.multiplier >= 5 });
   if (result.leveledUp) {
-    const nextBalance = Math.max(0, Math.floor(Number(localStorage.getItem("rwin_balance") || balanceAfter) + LEVEL_REWARD));
+    const nextBalance = Math.max(0, Math.floor(Number(localStorage.getItem("rwin_balance") || settled.balanceAfter) + LEVEL_REWARD));
     localStorage.setItem("rwin_balance", String(nextBalance));
     localStorage.setItem("rwin_coins", String(nextBalance));
     showLevelUp(progress.level);
   }
   announceUnlocks(result.unlocked);
-  roundOpen = null;
 }
 
 export function noteBalanceChange(previous, next, gameId) {
-  if (next < previous) {
-    if (roundOpen) settleRound(previous);
-    roundOpen = { gameId, balanceBefore: previous, afterBet: next };
-    clearTimeout(settleTimer);
-    settleTimer = setTimeout(() => settleRound(Number(localStorage.getItem("rwin_balance") || next)), 1600);
-    return;
-  }
-  if (next > previous && roundOpen) {
-    clearTimeout(settleTimer);
-    settleRound(next);
-  }
+  roundGameId = gameId || roundGameId;
+  const event = roundTracker.note(previous, next);
+  if (event.settled) applySettledRound(event.settled, roundGameId);
 }
 
 export function flushOpenRound() {
-  if (!roundOpen) return;
-  settleRound(Number(localStorage.getItem("rwin_balance") || roundOpen.afterBet));
+  const settled = roundTracker.flush(Number(localStorage.getItem("rwin_balance") || 0));
+  if (settled) applySettledRound(settled, roundGameId);
 }
 
 export async function writeLeaderboardIfNeeded(force = false) {
@@ -235,66 +242,104 @@ export async function writeLeaderboardIfNeeded(force = false) {
 export async function claimDailyBonus() {
   const user = auth.currentUser;
   if (!user) throw new Error("Sign in first.");
+  if (claimingBonus) throw new Error("Bonus claim already in progress.");
+  claimingBonus = true;
   const today = istDateString();
   if (!canClaimBonus(progress.lastBonusDate, today)) {
+    claimingBonus = false;
     throw new Error("Today's bonus is already claimed.");
   }
   const streak = nextStreak(progress.lastBonusDate, progress.streak, today);
   const bonus = bonusForStreak(streak);
   const balance = Math.max(0, Math.floor(Number(localStorage.getItem("rwin_balance") || 0))) + bonus;
+  const previous = { ...progress, achievements: [...(progress.achievements || [])] };
+  const badges = unlockAchievements({ ...progress, lastBonusDate: today, streak }, {});
+  try {
+    await updateDoc(doc(db, "users", user.uid), {
+      balance,
+      lastBonusDate: today,
+      streak,
+      achievements: badges.achievements,
+      updatedAt: serverTimestamp()
+    });
+  } catch (err) {
+    progress = previous;
+    claimingBonus = false;
+    throw err;
+  }
   progress.lastBonusDate = today;
   progress.streak = streak;
-  const badges = unlockAchievements(progress, {});
   progress.achievements = badges.achievements;
-  await updateDoc(doc(db, "users", user.uid), {
-    balance,
-    lastBonusDate: today,
-    streak,
-    achievements: progress.achievements,
-    updatedAt: serverTimestamp()
-  });
-  localStorage.setItem("rwin_balance", String(balance));
-  localStorage.setItem("rwin_coins", String(balance));
+  try {
+    localStorage.setItem("rwin_balance", String(balance));
+    localStorage.setItem("rwin_coins", String(balance));
+    localStorage.setItem("rwin_bonus_date", today);
+  } catch (_) {
+    /* Private mode can block storage; Firestore remains the source of truth. */
+  }
   announceUnlocks(badges.unlocked);
   paintProgressChrome();
   burstConfetti({ big: streak >= 7 });
+  claimingBonus = false;
   return { bonus, streak, balance };
 }
 
+function paintBonusModal(modal) {
+  const state = bonusModalState(progress.lastBonusDate, progress.streak);
+  const title = modal.querySelector("#rwin-bonus-title");
+  const detail = modal.querySelector("#rwin-bonus-detail");
+  const claimBtn = modal.querySelector("#rwin-bonus-claim");
+  if (title) title.textContent = state.claimed ? "Claimed today" : `Claim ${state.bonus.toLocaleString("en-IN")} coins`;
+  if (detail) detail.textContent = state.detail;
+  if (claimBtn) {
+    claimBtn.textContent = state.buttonLabel;
+    claimBtn.disabled = state.claimed || claimingBonus;
+  }
+}
+
 export function maybeShowDailyBonus() {
-  if (!canClaimBonus(progress.lastBonusDate)) return;
-  if (document.getElementById("rwin-bonus-modal")) return;
-  const today = istDateString();
-  const streak = nextStreak(progress.lastBonusDate, progress.streak, today);
-  const bonus = bonusForStreak(streak);
-  const modal = document.createElement("div");
-  modal.id = "rwin-bonus-modal";
-  modal.className = "rwin-bonus-modal";
-  modal.innerHTML = `
-    <div class="rwin-bonus-card">
-      <div class="kicker">Daily practice bonus</div>
-      <h2>Claim ${bonus.toLocaleString("en-IN")} coins</h2>
-      <p>Streak day ${Math.min(streak, 7)}. Virtual coins only — no real money.</p>
-      <button class="btn" id="rwin-bonus-claim" type="button">Claim bonus</button>
-      <button class="btn secondary" id="rwin-bonus-later" type="button">Later</button>
-    </div>
-  `;
-  document.body.appendChild(modal);
-  modal.querySelector("#rwin-bonus-later")?.addEventListener("click", () => modal.remove());
-  modal.querySelector("#rwin-bonus-claim")?.addEventListener("click", async () => {
-    const btn = modal.querySelector("#rwin-bonus-claim");
-    btn.disabled = true;
-    try {
-      const result = await claimDailyBonus();
+  const storedDate = localStorage.getItem("rwin_bonus_date") || "";
+  if (storedDate && storedDate > (progress.lastBonusDate || "")) progress.lastBonusDate = storedDate;
+  if (bonusModalDismissed && canClaimBonus(progress.lastBonusDate)) return;
+  let modal = document.getElementById("rwin-bonus-modal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "rwin-bonus-modal";
+    modal.className = "rwin-bonus-modal";
+    modal.innerHTML = `
+      <div class="rwin-bonus-card">
+        <div class="kicker">Daily practice bonus</div>
+        <h2 id="rwin-bonus-title">Claim bonus</h2>
+        <p id="rwin-bonus-detail"></p>
+        <button class="btn" id="rwin-bonus-claim" type="button">Claim bonus</button>
+        <button class="btn secondary" id="rwin-bonus-later" type="button">Close</button>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal.querySelector("#rwin-bonus-later")?.addEventListener("click", () => {
+      bonusModalDismissed = true;
       modal.remove();
-      toast(`Claimed ${result.bonus} coins · streak ${result.streak}`);
-      const balEl = document.getElementById("balanceVal");
-      if (balEl) balEl.textContent = `${result.balance.toLocaleString("en-IN")} coins`;
-    } catch (err) {
-      btn.disabled = false;
-      toast(err.message || "Could not claim bonus.");
-    }
-  });
+    });
+    modal.querySelector("#rwin-bonus-claim")?.addEventListener("click", async () => {
+      const btn = modal.querySelector("#rwin-bonus-claim");
+      if (!btn || btn.disabled || claimingBonus || !canClaimBonus(progress.lastBonusDate)) {
+        paintBonusModal(modal);
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const result = await claimDailyBonus();
+        paintBonusModal(modal);
+        toast(`Claimed ${result.bonus} coins · streak ${result.streak}`);
+        const balEl = document.getElementById("balanceVal");
+        if (balEl) balEl.textContent = `${result.balance.toLocaleString("en-IN")} coins`;
+      } catch (err) {
+        paintBonusModal(modal);
+        toast(err.message || "Could not claim bonus.");
+      }
+    });
+  }
+  paintBonusModal(modal);
 }
 
 export function renderAchievements() {
