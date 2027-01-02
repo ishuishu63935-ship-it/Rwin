@@ -9,13 +9,33 @@ function isGamePage() {
   return location.pathname.includes("/play/");
 }
 
+function expiryMs(value) {
+  if (!value) return NaN;
+  if (typeof value === "number") return value;
+  if (typeof value.toMillis === "function") return value.toMillis();
+  if (typeof value.seconds === "number") return value.seconds * 1000;
+  return Date.parse(value);
+}
+
 function memberFrom(data) {
   if (!data) return false;
   const flag = data.membership === true || data.membership === "ACTIVE" || data.isVIP === true;
   if (!flag) return false;
-  const exp = data.membershipExpiry || data.vipExpiry;
-  const ms = typeof exp === "number" ? exp : Date.parse(exp);
+  const ms = expiryMs(data.membershipExpiry || data.vipExpiry);
   return Number.isFinite(ms) && Date.now() < ms;
+}
+
+function cachedMember() {
+  try {
+    const cached = JSON.parse(localStorage.getItem("rwinGame") || "null");
+    if (!cached?.membership) return false;
+    return memberFrom({
+      membership: true,
+      membershipExpiry: cached.membershipExpiry
+    });
+  } catch (_) {
+    return false;
+  }
 }
 
 function waitForAuth() {
@@ -117,6 +137,10 @@ export async function maybeLoadAds() {
 
   const user = await waitForAuth();
   if (user) {
+    if (cachedMember()) {
+      hideAdSlots();
+      return;
+    }
     try {
       const snap = await getDoc(doc(db, "users", user.uid));
       if (snap.exists() && memberFrom(snap.data())) {

@@ -1,17 +1,21 @@
-import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-import { db } from "./firebase-app.js";
 import {
+  applyRemoteBalance,
   claimPendingMembership,
-  ensureUserDoc,
+  flushBalanceSave,
   formatCoins,
   gameByFile,
+  getLastSavedBalance,
+  hasUnsavedBalance,
+  isApplyingRemoteBalance,
   isFreeGame,
   isMember,
+  markBalanceSynced,
   pageUrl,
+  queueBalanceSave,
   requireUser,
   resetCoins,
-  saveBalance,
-  showToast
+  showToast,
+  subscribeUserDoc
 } from "./rwin.js";
 import { maybeLoadAds } from "./ads.js";
 
@@ -73,12 +77,12 @@ function watchBalanceSync() {
   const originalSet = localStorage.setItem.bind(localStorage);
   localStorage.setItem = function patchedSet(key, value) {
     originalSet(key, value);
+    if (isApplyingRemoteBalance()) return;
     if (key === "rwin_balance" || key === "rwin_coins") {
       const next = Math.max(0, Math.floor(Number(value) || 0));
       if (next !== last) {
         last = next;
-        clearTimeout(watchBalanceSync._t);
-        watchBalanceSync._t = setTimeout(() => saveBalance(next).catch(console.error), 350);
+        queueBalanceSave(next);
       }
     }
   };
@@ -88,34 +92,69 @@ function watchBalanceSync() {
     const current = readLocalBalance();
     if (current !== last) {
       last = current;
-      saveBalance(current).catch(console.error);
+      queueBalanceSave(current);
     }
   }, 800);
 }
 
+function bindBalanceFlush() {
+  const flush = () => {
+    flushBalanceSave().catch(() => {});
+  };
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flush();
+  });
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest?.("a[href]");
+    if (!link || link.target === "_blank" || event.defaultPrevented) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    let url;
+    try {
+      url = new URL(link.href, location.href);
+    } catch (_) {
+      return;
+    }
+    if (url.origin !== location.origin) return;
+    if (url.pathname === location.pathname && url.search === location.search) return;
+    if (!hasUnsavedBalance()) return;
+    event.preventDefault();
+    flushBalanceSave().catch(() => {}).finally(() => {
+      location.href = link.href;
+    });
+  }, true);
+}
+
 function guardResets(member) {
   const block = (event) => {
-    if (member) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
-    showToast("Coin reset is locked on the free plan.");
-    setTimeout(() => { location.href = pageUrl("membership.html"); }, 700);
+    if (!member) {
+      showToast("Coin reset is locked on the free plan.");
+      setTimeout(() => { location.href = pageUrl("membership.html"); }, 700);
+      return;
+    }
+    resetCoins().then((ok) => {
+      if (ok) location.reload();
+    });
   };
 
   document.querySelectorAll("#resetCoinsBtn, .reset-btn, .reset-mini-btn, [onclick*='resetWallet'], [onclick*='resetBalance'], [onclick*='resetCoins']").forEach((btn) => {
+    if (btn.dataset.rwinResetBound) return;
+    btn.dataset.rwinResetBound = "1";
     btn.addEventListener("click", block, true);
   });
 
   ["resetBalance", "resetWallet", "resetCoins"].forEach((name) => {
-    const originalReset = window[name];
     window[name] = function guardedReset() {
       if (!member) {
         showToast("Coin reset is locked on the free plan.");
         return;
       }
-      if (typeof originalReset === "function") return originalReset();
-      resetCoins();
+      resetCoins().then((ok) => {
+        if (ok) location.reload();
+      });
     };
   });
 
@@ -142,58 +181,77 @@ function lockScreen() {
   `);
 }
 
+function applyGameUser(data, { boot } = {}) {
+  const member = isMember(data);
+  const firestoreBalance = Math.max(0, Math.floor(Number(data.balance) || 0));
+
+  if (boot) {
+    applyRemoteBalance(firestoreBalance);
+    markBalanceSynced(firestoreBalance);
+    const local = readLocalBalance();
+    if (local !== firestoreBalance && sessionStorage.getItem("rwin_reloaded") !== data.uid) {
+      sessionStorage.setItem("rwin_reloaded", data.uid);
+      location.reload();
+      return false;
+    }
+    sessionStorage.removeItem("rwin_reloaded");
+    return true;
+  }
+
+  const lockedNow = game && !game.free && !isFreeGame(game.id) && !member;
+  if (lockedNow && !document.getElementById("rwin-lock-screen")) lockScreen();
+  if (!lockedNow) document.getElementById("rwin-lock-screen")?.remove();
+  guardResets(member);
+
+  const lastSaved = getLastSavedBalance();
+  if (
+    !hasUnsavedBalance()
+    && firestoreBalance === lastSaved
+    && firestoreBalance !== readLocalBalance()
+    && document.visibilityState === "visible"
+  ) {
+    applyRemoteBalance(firestoreBalance);
+    markBalanceSynced(firestoreBalance);
+  }
+  void formatCoins;
+  return true;
+}
+
 async function boot() {
   overlay("rwin-boot-overlay", `<div class="rwin-boot-card"><div class="brand">RWIN</div><p class="muted">Loading your virtual coins…</p></div>`);
   const user = await requireUser();
   if (!user) return;
 
   await claimPendingMembership(user);
-  const data = await ensureUserDoc(user);
-  const member = isMember(data);
-  const firestoreBalance = Math.max(0, Math.floor(Number(data.balance) || 0));
-  localStorage.setItem("rwin_balance", String(firestoreBalance));
-  localStorage.setItem("rwin_coins", String(firestoreBalance));
 
-  const local = readLocalBalance();
-  if (local !== firestoreBalance && sessionStorage.getItem("rwin_reloaded") !== user.uid) {
-    sessionStorage.setItem("rwin_reloaded", user.uid);
-    location.reload();
-    return;
-  }
-  sessionStorage.removeItem("rwin_reloaded");
+  await new Promise((resolve, reject) => {
+    let started = false;
+    subscribeUserDoc(user, (data) => {
+      try {
+        if (!started) {
+          const ready = applyGameUser({ ...data, uid: user.uid }, { boot: true });
+          if (!ready) return;
+          chrome();
+          rewriteMoneyText();
+          document.documentElement.classList.remove("rwin-booting");
+          document.getElementById("rwin-boot-overlay")?.remove();
 
-  chrome();
-  rewriteMoneyText();
-  document.documentElement.classList.remove("rwin-booting");
-  document.getElementById("rwin-boot-overlay")?.remove();
+          const locked = game && !game.free && !isFreeGame(game.id) && !isMember(data);
+          if (locked) lockScreen();
 
-  const locked = game && !game.free && !isFreeGame(game.id) && !member;
-  if (locked) lockScreen();
-
-  guardResets(member);
-  watchBalanceSync();
-  maybeLoadAds().catch(() => {});
-
-  onSnapshot(doc(db, "users", user.uid), (snap) => {
-    if (!snap.exists()) return;
-    const next = snap.data();
-    const stillMember = isMember(next);
-    const lockedNow = game && !game.free && !isFreeGame(game.id) && !stillMember;
-    if (lockedNow && !document.getElementById("rwin-lock-screen")) lockScreen();
-    if (!lockedNow) document.getElementById("rwin-lock-screen")?.remove();
-    guardResets(stillMember);
-    const bal = Math.max(0, Math.floor(Number(next.balance) || 0));
-    if (bal !== readLocalBalance() && document.visibilityState === "visible") {
-      localStorage.setItem("rwin_balance", String(bal));
-    }
-    const pill = document.getElementById("balanceText") || document.getElementById("balTxt");
-    if (pill && !pill.dataset.rwinLive) {
-      pill.dataset.rwinLive = "1";
-    }
-    if (pill && pill.textContent && !pill.textContent.includes(String(bal))) {
-      /* Game scripts own the live pill; localStorage remains the source they read on next action. */
-    }
-    void formatCoins;
+          guardResets(isMember(data));
+          watchBalanceSync();
+          bindBalanceFlush();
+          maybeLoadAds().catch(() => {});
+          started = true;
+          resolve();
+          return;
+        }
+        applyGameUser({ ...data, uid: user.uid });
+      } catch (err) {
+        reject(err);
+      }
+    });
   });
 }
 
