@@ -16,9 +16,23 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { auth, db } from "./firebase-app.js";
 import { maybeLoadAds } from "./ads.js";
+import { cleanBalance, createBalanceSync } from "./balance-sync.js";
 
 const cfg = window.RWIN_CONFIG;
 const STARTING = Number(cfg?.startingCoins || 10000);
+let latestUserData = null;
+let applyingRemoteBalance = false;
+
+const balanceSync = createBalanceSync({
+  save: async (balance) => {
+    const user = auth.currentUser;
+    if (!user) return;
+    await updateDoc(doc(db, "users", user.uid), {
+      balance: cleanBalance(balance),
+      updatedAt: serverTimestamp()
+    });
+  }
+});
 
 export function rootPrefix() {
   return location.pathname.includes("/play/") || location.pathname.includes("/games/") ? "../" : "";
@@ -61,22 +75,74 @@ export function gameByFile(fileName) {
   return (cfg.games || []).find((g) => g.file.endsWith(fileName));
 }
 
+export function applyRemoteBalance(balance) {
+  const clean = cleanBalance(balance);
+  applyingRemoteBalance = true;
+  try {
+    localStorage.setItem("rwin_balance", String(clean));
+    localStorage.setItem("rwin_coins", String(clean));
+    const raw = localStorage.getItem("rwinGame");
+    if (raw) {
+      const cached = JSON.parse(raw);
+      cached.balance = clean;
+      localStorage.setItem("rwinGame", JSON.stringify(cached));
+    }
+  } catch (_) {
+    /* Ignore a corrupt local cache; the numeric keys still hold the balance. */
+  } finally {
+    applyingRemoteBalance = false;
+  }
+  return clean;
+}
+
+export function isApplyingRemoteBalance() {
+  return applyingRemoteBalance;
+}
+
+export function markBalanceSynced(balance) {
+  balanceSync.markSynced(balance);
+}
+
+export function queueBalanceSave(balance) {
+  balanceSync.queue(balance);
+}
+
+export function flushBalanceSave() {
+  return balanceSync.flush();
+}
+
+export function hasUnsavedBalance() {
+  return balanceSync.hasUnsaved();
+}
+
+export function getLastSavedBalance() {
+  return balanceSync.getLastSaved();
+}
+
+export function getLatestUserData() {
+  return latestUserData;
+}
+
 function cacheUser(data) {
+  latestUserData = data;
   const snapshot = {
     email: data.email || "",
-    balance: Math.max(0, Math.floor(Number(data.balance) || 0)),
+    balance: cleanBalance(data.balance),
     membership: isMember(data),
     membershipPlan: data.membershipPlan || (isMember(data) ? "Member" : "Free"),
     membershipExpiry: data.membershipExpiry || data.vipExpiry || null
   };
-  localStorage.setItem("rwin_balance", String(snapshot.balance));
-  localStorage.setItem("rwin_coins", String(snapshot.balance));
+  if (!hasUnsavedBalance()) applyRemoteBalance(snapshot.balance);
   localStorage.setItem("rwinGame", JSON.stringify(snapshot));
   localStorage.setItem("rwin_user_email", snapshot.email);
+  if (!hasUnsavedBalance()) markBalanceSynced(snapshot.balance);
   return snapshot;
 }
 
 export async function ensureUserDoc(user) {
+  if (latestUserData && latestUserData.uid === user.uid) {
+    return { ...latestUserData, email: latestUserData.email || user.email };
+  }
   const ref = doc(db, "users", user.uid);
   const snap = await getDoc(ref);
   if (snap.exists()) {
@@ -86,9 +152,11 @@ export async function ensureUserDoc(user) {
         balance: STARTING,
         updatedAt: serverTimestamp()
       });
-      return { ...data, balance: STARTING, email: data.email || user.email };
+      latestUserData = { ...data, uid: user.uid, balance: STARTING, email: data.email || user.email };
+      return latestUserData;
     }
-    return { ...data, email: data.email || user.email };
+    latestUserData = { ...data, uid: user.uid, email: data.email || user.email };
+    return latestUserData;
   }
 
   const fresh = {
@@ -102,19 +170,42 @@ export async function ensureUserDoc(user) {
     updatedAt: serverTimestamp()
   };
   await setDoc(ref, fresh);
+  latestUserData = fresh;
   return fresh;
+}
+
+export function subscribeUserDoc(user, onData) {
+  const ref = doc(db, "users", user.uid);
+  let creating = false;
+  return onSnapshot(ref, async (snap) => {
+    if (!snap.exists()) {
+      if (creating) return;
+      creating = true;
+      try {
+        const created = await ensureUserDoc(user);
+        latestUserData = created;
+        onData(created);
+      } finally {
+        creating = false;
+      }
+      return;
+    }
+    const data = { ...snap.data(), uid: user.uid, email: snap.data().email || user.email };
+    if (typeof data.balance !== "number") {
+      await updateDoc(ref, { balance: STARTING, updatedAt: serverTimestamp() });
+      return;
+    }
+    latestUserData = data;
+    onData(data);
+  });
 }
 
 export async function saveBalance(balance) {
   const user = auth.currentUser;
   if (!user) return;
-  const clean = Math.max(0, Math.floor(Number(balance) || 0));
-  localStorage.setItem("rwin_balance", String(clean));
-  localStorage.setItem("rwin_coins", String(clean));
-  await updateDoc(doc(db, "users", user.uid), {
-    balance: clean,
-    updatedAt: serverTimestamp()
-  });
+  const clean = cleanBalance(balance);
+  applyRemoteBalance(clean);
+  await balanceSync.saveNow(clean);
 }
 
 export async function resetCoins() {
@@ -228,7 +319,13 @@ export async function requireUser() {
 }
 
 export async function logout() {
+  try {
+    await flushBalanceSave();
+  } catch (_) {
+    /* Best effort: still sign out if the last coin save fails. */
+  }
   await signOut(auth);
+  latestUserData = null;
   localStorage.removeItem("rwin_balance");
   localStorage.removeItem("rwin_coins");
   localStorage.removeItem("rwinGame");
@@ -418,16 +515,13 @@ async function handleLobbyPage() {
   if (!user) return;
   document.documentElement.classList.remove("rwin-auth-pending");
   await claimPendingMembership(user);
-  const data = await ensureUserDoc(user);
-  cacheUser(data);
-  renderLobby(data);
-  maybeLoadAds().catch(() => {});
-  onSnapshot(doc(db, "users", user.uid), (snap) => {
-    if (!snap.exists()) return;
-    const next = { ...snap.data(), email: snap.data().email || user.email };
+  let data = null;
+  subscribeUserDoc(user, (next) => {
+    data = next;
     cacheUser(next);
     renderLobby(next);
   });
+  maybeLoadAds().catch(() => {});
 
   document.getElementById("logoutBtn")?.addEventListener("click", logout);
   document.getElementById("resetBtn")?.addEventListener("click", async () => {
@@ -441,8 +535,7 @@ async function handleMembershipPage() {
   if (!user) return;
   document.documentElement.classList.remove("rwin-auth-pending");
   await claimPendingMembership(user);
-  let data = await ensureUserDoc(user);
-  cacheUser(data);
+  let data = latestUserData || { membership: false };
   const status = document.getElementById("membershipStatus");
   const paint = (row) => {
     if (!status) return;
@@ -475,9 +568,11 @@ async function handleMembershipPage() {
     setNote("Redeeming code... / कोड चेक हो रहा है...");
     try {
       await redeemMembershipCode(code);
-      data = await ensureUserDoc(user);
-      cacheUser(data);
-      paint(data);
+      if (latestUserData) {
+        data = latestUserData;
+        cacheUser(data);
+        paint(data);
+      }
       setNote("Code accepted. Membership is active. / कोड सही है, मेंबरशिप चालू हो गई।");
       maybeLoadAds().catch(() => {});
     } catch (err) {
@@ -485,15 +580,13 @@ async function handleMembershipPage() {
     }
   });
 
-  if (new URLSearchParams(location.search).get("paid") === "1" && !isMember(data)) {
-    setNote("Payment received on Topmate. Enter the code from your purchase, or wait for the owner to activate your email. / भुगतान के बाद कोड डालें, या ओनर द्वारा ईमेल एक्टिवेट होने का इंतज़ार करें।");
-  }
-
-  onSnapshot(doc(db, "users", user.uid), (snap) => {
-    if (!snap.exists()) return;
-    data = { ...snap.data(), email: user.email };
-    cacheUser(data);
-    paint(data);
+  subscribeUserDoc(user, (next) => {
+    data = next;
+    cacheUser(next);
+    paint(next);
+    if (new URLSearchParams(location.search).get("paid") === "1" && !isMember(next)) {
+      setNote("Payment received on Topmate. Enter the code from your purchase, or wait for the owner to activate your email. / भुगतान के बाद कोड डालें, या ओनर द्वारा ईमेल एक्टिवेट होने का इंतज़ार करें।");
+    }
   });
 
   maybeLoadAds().catch(() => {});
@@ -504,8 +597,6 @@ async function handleWalletPage() {
   if (!user) return;
   document.documentElement.classList.remove("rwin-auth-pending");
   await claimPendingMembership(user);
-  const data = await ensureUserDoc(user);
-  cacheUser(data);
   const paint = (row) => {
     document.getElementById("balanceVal") && (document.getElementById("balanceVal").textContent = formatCoins(row.balance));
     document.getElementById("planVal") && (document.getElementById("planVal").textContent = isMember(row) ? "Member" : "Free plan");
@@ -514,12 +605,12 @@ async function handleWalletPage() {
       resetBtn.textContent = isMember(row) ? "Reset to 10,000 coins" : "Reset locked · Get membership";
     }
   };
-  paint(data);
-  onSnapshot(doc(db, "users", user.uid), (snap) => {
-    if (snap.exists()) paint({ ...snap.data(), email: user.email });
+  subscribeUserDoc(user, (next) => {
+    cacheUser(next);
+    paint(next);
   });
   document.getElementById("resetBtn")?.addEventListener("click", async () => {
-    const latest = await ensureUserDoc(user);
+    const latest = latestUserData || await ensureUserDoc(user);
     if (!isMember(latest)) {
       location.href = "membership.html";
       return;
@@ -534,10 +625,6 @@ async function handleProfilePage() {
   if (!user) return;
   document.documentElement.classList.remove("rwin-auth-pending");
   await claimPendingMembership(user);
-  const data = await ensureUserDoc(user);
-  cacheUser(data);
-  document.getElementById("profileEmail") && (document.getElementById("profileEmail").textContent = user.email || "");
-  document.getElementById("profileBalance") && (document.getElementById("profileBalance").textContent = formatCoins(data.balance));
   const paint = (row) => {
     document.getElementById("profileEmail") && (document.getElementById("profileEmail").textContent = user.email || "");
     document.getElementById("profileBalance") && (document.getElementById("profileBalance").textContent = formatCoins(row.balance));
@@ -546,9 +633,9 @@ async function handleProfilePage() {
     document.getElementById("resetStatus") && (document.getElementById("resetStatus").textContent = isMember(row) ? "Unlimited resets" : "Locked on free plan");
     document.getElementById("gamesCount") && (document.getElementById("gamesCount").textContent = isMember(row) ? "All 20 games" : "Aviator + Colour Trading");
   };
-  paint(data);
-  onSnapshot(doc(db, "users", user.uid), (snap) => {
-    if (snap.exists()) paint({ ...snap.data(), email: user.email });
+  subscribeUserDoc(user, (next) => {
+    cacheUser(next);
+    paint(next);
   });
   document.getElementById("logoutBtn")?.addEventListener("click", logout);
   maybeLoadAds().catch(() => {});
