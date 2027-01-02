@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" class="rwin-auth-pending">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RWIN — Raij & Naffy</title>
+  <meta name="description" content="Talk with Raij or Naffy. Demo arcade companions. Virtual coins only." />
+  <link rel="stylesheet" href="css/rwin.css" />
+  <link rel="stylesheet" href="css/bots.css" />
+  <script src="js/config.js"></script>
+</head>
+<body data-page="bots">
+  <div class="rwin-app bots-app">
+    <div class="demo-banner">Demo only, virtual coins, no real money</div>
+    <header class="topbar">
+      <div class="brand">RWIN<small>COMPANIONS</small></div>
+      <a class="btn ghost" href="game.html" style="width:auto;padding:8px 12px;">Lobby</a>
+    </header>
+
+    <section class="hero bot-hero">
+      <div class="kicker">Talk-only friends</div>
+      <h1>Pick Raij or Naffy.</h1>
+      <p>Friendly Hinglish chat, game tips, and light film or cricket talk. They cannot see your coins or change anything. 18+ demo only.</p>
+    </section>
+
+    <div class="bot-toolbar">
+      <div class="trial-badge" id="trialBadge">Checking access...</div>
+      <div style="display:flex;gap:6px;">
+        <button class="mute-btn" id="muteBtn" type="button">Voice on</button>
+        <button class="switch-bot" id="switchBtn" type="button">Switch</button>
+      </div>
+    </div>
+
+    <div class="persona-grid" id="personaGrid">
+      <button class="persona-card" id="pickRaij" type="button" data-persona="raij">
+        <svg class="bot-avatar" viewBox="0 0 84 84" aria-hidden="true">
+          <circle cx="42" cy="42" r="40" fill="#1b2438"/>
+          <circle cx="42" cy="34" r="16" fill="#d7b48a"/>
+          <path d="M18 74c4-16 14-24 24-24s20 8 24 24" fill="#2c3d63"/>
+          <path d="M26 30c4-12 28-12 32 0" fill="#1a1408"/>
+          <circle cx="36" cy="35" r="2" fill="#1a1408"/>
+          <circle cx="48" cy="35" r="2" fill="#1a1408"/>
+          <path d="M36 44c4 3 8 3 12 0" stroke="#1a1408" stroke-width="2" fill="none"/>
+        </svg>
+        <h3>Raij</h3>
+        <p>Calm dost. Deep voice. Game tips and seedhi baat.</p>
+      </button>
+      <button class="persona-card" id="pickNaffy" type="button" data-persona="naffy">
+        <svg class="bot-avatar" viewBox="0 0 84 84" aria-hidden="true">
+          <circle cx="42" cy="42" r="40" fill="#3a1d33"/>
+          <circle cx="42" cy="34" r="16" fill="#e2b899"/>
+          <path d="M18 74c4-16 14-24 24-24s20 8 24 24" fill="#7a3d68"/>
+          <path d="M24 28c2-14 34-16 38 2-8-4-28-4-38-2z" fill="#2a1224"/>
+          <circle cx="36" cy="35" r="2" fill="#1a1408"/>
+          <circle cx="48" cy="35" r="2" fill="#1a1408"/>
+          <path d="M36 44c4 3 8 3 12 0" stroke="#1a1408" stroke-width="2" fill="none"/>
+        </svg>
+        <h3>Naffy</h3>
+        <p>Warm friend. Soft Indian voice. Sunti hai, samajhti hai.</p>
+      </button>
+    </div>
+
+    <section class="chat-shell" id="chatShell" hidden>
+      <div class="chat-log" id="chatLog"></div>
+      <div class="typing" id="typingIndicator">Typing...</div>
+      <form class="composer" id="composer">
+        <button class="icon-btn" id="liveMicBtn" type="button" title="Live mic">🎙️</button>
+        <textarea id="chatInput" rows="1" maxlength="1000" placeholder="Type in Hinglish..."></textarea>
+        <button class="icon-btn" id="voiceNoteBtn" type="button" title="Voice note">●</button>
+        <button class="send-btn" id="sendBtn" type="submit">Send</button>
+      </form>
+    </section>
+
+    <section class="panel upsell-card" id="upsellCard">
+      <h2>Chat trial ended</h2>
+      <p class="muted">Raij and Naffy stay open for members. Starter ₹9 / 15 days, Pro ₹99 / 180 days, Elite ₹499 / 365 days. Members get all 20 games, no ads, and unlimited coin resets.</p>
+      <a class="btn" href="https://topmate.io/ishu_ishu10/" target="_blank" rel="noopener noreferrer">Open Topmate plans</a>
+      <a class="btn secondary" href="membership.html" style="margin-top:8px;">Membership page</a>
+    </section>
+
+    <p class="muted" id="botStatus" style="margin-top:10px;">Talk only. No account access. 18+ practice arcade.</p>
+
+    <footer class="site-footer">
+      <div>Demo only, virtual coins, no real money. No deposits, withdrawals, or cash prizes.</div>
+      <div>18+ only. Play responsibly. If you are in distress, talk to someone trusted or call Tele-MANAS 14416.</div>
+    </footer>
+  </div>
+
+  <nav class="bottom-nav" style="grid-template-columns:repeat(5,1fr);">
+    <a href="game.html"><span>🏠</span><span>Lobby</span></a>
+    <a href="bots.html" class="active"><span>💬</span><span>Chat</span></a>
+    <a href="leaderboard.html"><span>🏆</span><span>Ranks</span></a>
+    <a href="wallet.html"><span>🪙</span><span>Coins</span></a>
+    <a href="profile.html"><span>👤</span><span>Profile</span></a>
+  </nav>
+  <script type="module" src="js/rwin.js"></script>
+  <script type="module" src="js/bots.js"></script>
+</body>
+</html>

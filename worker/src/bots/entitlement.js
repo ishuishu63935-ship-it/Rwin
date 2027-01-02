@@ -1,0 +1,73 @@
+export const TRIAL_DAYS = 7;
+export const DAILY_MESSAGE_CAP = 40;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function parseTimeMs(value) {
+  if (value == null || value === "") return NaN;
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value < 1e12 ? value * 1000 : value;
+  }
+  const raw = String(value).trim();
+  if (!raw) return NaN;
+  if (/^\d+$/.test(raw)) {
+    const n = Number(raw);
+    return n < 1e12 ? n * 1000 : n;
+  }
+  return Date.parse(raw);
+}
+
+export function isActiveMember(userDoc, nowMs = Date.now()) {
+  if (!userDoc) return false;
+  const expiry = parseTimeMs(userDoc.membershipExpiry || userDoc.vipExpiry);
+  return Number.isFinite(expiry) && nowMs < expiry;
+}
+
+export function trialState(createdAt, nowMs = Date.now()) {
+  const createdMs = parseTimeMs(createdAt);
+  if (!Number.isFinite(createdMs)) {
+    return { inTrial: false, trialDaysLeft: 0, createdMs: NaN };
+  }
+  const ends = createdMs + TRIAL_DAYS * DAY_MS;
+  const remaining = ends - nowMs;
+  if (remaining <= 0) return { inTrial: false, trialDaysLeft: 0, createdMs };
+  return {
+    inTrial: true,
+    trialDaysLeft: Math.max(1, Math.ceil(remaining / DAY_MS)),
+    createdMs
+  };
+}
+
+export function evaluateEntitlement({ userDoc, authCreatedAt, nowMs = Date.now() } = {}) {
+  const member = isActiveMember(userDoc, nowMs);
+  const createdAt = userDoc?.createdAt || authCreatedAt || null;
+  const trial = trialState(createdAt, nowMs);
+  const allowed = member || trial.inTrial;
+  return {
+    allowed,
+    member,
+    inTrial: trial.inTrial,
+    trialDaysLeft: member ? 0 : trial.trialDaysLeft,
+    reason: allowed ? (member ? "member" : "trial") : "expired",
+    createdAt: createdAt || null
+  };
+}
+
+export function upsellPayload(entitlement) {
+  return {
+    ok: false,
+    error: "Companion chat needs an active membership or a 7-day new-account trial.",
+    code: "not_entitled",
+    upsell: {
+      title: "Unlock Raij & Naffy",
+      message: "Chat is free for 7 days after signup. After that, members keep talking with Raij and Naffy.",
+      topmate: "https://topmate.io/ishu_ishu10/",
+      plans: [
+        { name: "Starter", price: "₹9", days: 15 },
+        { name: "Pro", price: "₹99", days: 180 },
+        { name: "Elite", price: "₹499", days: 365 }
+      ],
+      perks: ["All 20 games", "No ads", "Unlimited coin resets", "Companion chat"]
+    },
+    entitlement
+  };
+}

@@ -5,3 +5,13 @@ compatibility_date = "2026-01-01"
 [vars]
 FIREBASE_PROJECT_ID = "rwin-e6021"
 ALLOWED_ORIGINS = "https://rwin.space,https://www.rwin.space,http://localhost:8080"
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "BOT_NEWS"
+id = "5339414f9e8a41ae9d2499bf6daad6c7"
+
+[triggers]
+crons = ["30 2 * * *", "30 8 * * *", "30 14 * * *"]

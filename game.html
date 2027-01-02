@@ -6,6 +6,7 @@
   <title>RWIN — Game Lobby</title>
   <meta name="description" content="RWIN demo casino lobby. Virtual coins only. No real money." />
   <link rel="stylesheet" href="css/rwin.css" />
+  <link rel="stylesheet" href="css/bots.css" />
   <script src="js/config.js"></script>
 </head>
 <body data-page="lobby">
@@ -45,6 +46,14 @@
       <button class="btn secondary" id="resetBtn" type="button">Reset coins</button>
     </div>
 
+    <a class="lobby-bot-link" href="bots.html">
+      <div>
+        <strong>Chat with Raij & Naffy</strong>
+        <span>Talk-only Hinglish companions · game tips · 7-day trial</span>
+      </div>
+      <span>💬</span>
+    </a>
+
     <div class="section-title">
       <h2>All 20 games</h2>
       <span>2 free · 18 members</span>
@@ -55,6 +64,7 @@
 
     <footer class="site-footer">
       <nav>
+        <a href="bots.html">Chat</a>
         <a href="leaderboard.html">Leaderboard</a>
         <a href="membership.html">Membership</a>
         <a href="terms.html">Terms</a>
@@ -68,8 +78,9 @@
     </footer>
   </div>
 
-  <nav class="bottom-nav">
+  <nav class="bottom-nav" style="grid-template-columns:repeat(5,1fr);">
     <a href="game.html" class="active"><span>🏠</span><span>Lobby</span></a>
+    <a href="bots.html"><span>💬</span><span>Chat</span></a>
     <a href="leaderboard.html"><span>🏆</span><span>Ranks</span></a>
     <a href="wallet.html"><span>🪙</span><span>Coins</span></a>
     <a href="profile.html"><span>👤</span><span>Profile</span></a>

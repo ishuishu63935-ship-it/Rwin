@@ -100,15 +100,25 @@ export async function findUserByEmail(projectId, token, email, emailRaw) {
 }
 
 export async function lookupAuthUid(projectId, token, email) {
+  const user = await lookupAuthAccount(projectId, token, { email: [email] });
+  return user?.localId || null;
+}
+
+export async function lookupAuthAccount(projectId, token, query) {
   const res = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:lookup`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ email: [email] })
+    body: JSON.stringify(query)
   });
   const data = await res.json();
   if (!res.ok) return null;
-  return data.users?.[0]?.localId || null;
+  return data.users?.[0] || null;
+}
+
+export async function lookupAuthCreatedAt(projectId, token, uid) {
+  const user = await lookupAuthAccount(projectId, token, { localId: [uid] });
+  return user?.createdAt || null;
 }
