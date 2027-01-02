@@ -12,6 +12,7 @@ This site runs on Firebase **Spark** (free). Cloud Functions are not required. A
 - The other 18 games need membership. Members get all 20 games.
 - Active members can reset coins to 10,000. Free or expired members cannot.
 - Ads show only to non-members. Members see no ads.
+- Talk-only companions **Raij** and **Naffy** live on `bots.html`. Chat is free for 7 days after signup, then members only. They cannot see balances or change the account.
 - Plans: Starter ₹9 = 15 days, Pro ₹99 = 180 days, Elite ₹499 = 365 days.
 - Expiry starts at activation. If a member renews before expiry, the new days are added to the current expiry.
 

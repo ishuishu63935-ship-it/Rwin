@@ -12,6 +12,8 @@ import {
   lookupAuthUid,
   patchDoc
 } from "./firestore.js";
+import { handleBotChat, handleBotStatus, handleBotVoice } from "./bots/handlers.js";
+import { refreshNews } from "./bots/news.js";
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "";
@@ -186,9 +188,29 @@ export default {
         return json(request, env, result.status, result.body);
       }
 
+      const botHelpers = { googleToken };
+      if (request.method === "GET" && url.pathname === "/bot/status") {
+        const result = await handleBotStatus(request, env, botHelpers);
+        return json(request, env, result.status, result.body);
+      }
+      if (request.method === "POST" && url.pathname === "/bot/chat") {
+        const result = await handleBotChat(request, env, botHelpers);
+        return json(request, env, result.status, result.body);
+      }
+      if (request.method === "POST" && url.pathname === "/bot/voice") {
+        const result = await handleBotVoice(request, env, botHelpers);
+        return json(request, env, result.status, result.body);
+      }
+
       return json(request, env, 404, { ok: false, error: "Not found" });
     } catch (err) {
       return json(request, env, 500, { ok: false, error: err.message || "Worker error" });
     }
+  },
+
+  async scheduled(_event, env, ctx) {
+    const job = refreshNews(env).catch(() => ({ ok: false }));
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(job);
+    else await job;
   }
 };

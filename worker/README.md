@@ -8,6 +8,9 @@ Free automatic membership activation on Cloudflare Workers. No Firebase Blaze pl
 - `POST /topmate-webhook` → Topmate purchase webhook
 - `POST /claim` → signed-in RWIN user claims a pending membership
 - `POST /test` → owner test purchase for an email + plan
+- `GET /bot/status` → signed-in companion-chat access and daily remaining messages
+- `POST /bot/chat` → talk-only Raij/Naffy reply
+- `POST /bot/voice` → transcribe a voice note, then reply
 
 ## Secrets
 
@@ -18,6 +21,8 @@ npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON
 ```
 
 `FIREBASE_SERVICE_ACCOUNT_JSON` is the full Firebase service-account JSON. Create it in Firebase Console → Project settings → Service accounts → Generate new private key. Spark projects can still create this key. Use the Firebase Admin SDK account so the Worker can read Auth users and write Firestore.
+
+Companion chat uses the existing service-account secret. No extra bot secret is required. After deploy, confirm `wrangler.toml` still has the Workers AI binding `AI`, KV binding `BOT_NEWS`, and the 3x daily news cron.
 
 ## Deploy
 
@@ -52,5 +57,5 @@ If that email already has an RWIN account, membership turns on immediately. If n
 
 ```bash
 cd worker
-node --test test/worker.test.mjs
+npm test
 ```
