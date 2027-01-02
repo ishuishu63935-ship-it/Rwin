@@ -1,7 +1,8 @@
 import { verifyFirebaseIdToken } from "../crypto.js";
 import { getDoc, lookupAuthCreatedAt } from "../firestore.js";
 import { runChat, transcribeAudio } from "./ai.js";
-import { evaluateEntitlement, upsellPayload } from "./entitlement.js";
+import { evaluateEntitlement, parseTimeMs, pickCreatedAt, upsellPayload } from "./entitlement.js";
+import { enforceGameFacts, isFreeAccessQuestion, canonicalFreeAccessAnswer } from "./facts.js";
 import { readStoredNews } from "./news.js";
 import { buildChatMessages, normalizePersona, shortenSpokenReply } from "./prompt.js";
 import { consumeRateLimit, readRateLimit } from "./rate-limit.js";
@@ -63,11 +64,24 @@ export async function resolveBotAccess(request, env, helpers) {
   const token = await helpers.googleToken(env);
   const userDoc = await getDoc(projectId, token, `users/${uid}`);
   let authCreatedAt = null;
-  if (!userDoc?.createdAt) {
+  if (!Number.isFinite(parseTimeMs(userDoc?.createdAt))) {
     authCreatedAt = await lookupAuthCreatedAt(projectId, token, uid);
   }
-  const entitlement = evaluateEntitlement({ userDoc, authCreatedAt });
+  const createdAt = pickCreatedAt(userDoc, authCreatedAt);
+  const entitlement = evaluateEntitlement({
+    userDoc: { ...(userDoc || {}), createdAt },
+    authCreatedAt: createdAt
+  });
   return { status: 200, uid, userDoc, entitlement };
+}
+
+function withTrialFields(body, entitlement) {
+  return {
+    ...body,
+    entitlement,
+    trialDaysLeft: entitlement.trialDaysLeft,
+    inTrial: entitlement.inTrial
+  };
 }
 
 async function loadHeadlines(env) {
@@ -76,10 +90,13 @@ async function loadHeadlines(env) {
 }
 
 async function replyWithModel(env, { persona, message, history }) {
+  if (isFreeAccessQuestion(message)) {
+    return canonicalFreeAccessAnswer(persona);
+  }
   const headlines = await loadHeadlines(env);
   const messages = buildChatMessages({ persona, message, history, headlines });
   const result = await runChat(env.AI, messages);
-  return shortenSpokenReply(result.text, message);
+  return enforceGameFacts(shortenSpokenReply(result.text, message), message, persona);
 }
 
 export async function handleBotStatus(request, env, helpers) {
@@ -88,12 +105,11 @@ export async function handleBotStatus(request, env, helpers) {
   const rate = await readRateLimit(env.BOT_NEWS, access.uid);
   return {
     status: 200,
-    body: {
+    body: withTrialFields({
       ok: true,
-      entitlement: access.entitlement,
       remainingToday: rate.remaining,
       dailyCap: rate.cap
-    }
+    }, access.entitlement)
   };
 }
 
@@ -125,14 +141,13 @@ export async function handleBotChat(request, env, helpers) {
   const rate = await consumeRateLimit(env.BOT_NEWS, access.uid);
   return {
     status: 200,
-    body: {
+    body: withTrialFields({
       ok: true,
       persona,
       reply,
-      entitlement: access.entitlement,
       remainingToday: rate.remaining,
       dailyCap: rate.cap
-    }
+    }, access.entitlement)
   };
 }
 
@@ -168,14 +183,13 @@ export async function handleBotVoice(request, env, helpers) {
   const rate = await consumeRateLimit(env.BOT_NEWS, access.uid);
   return {
     status: 200,
-    body: {
+    body: withTrialFields({
       ok: true,
       persona,
       transcript: transcript.text,
       reply,
-      entitlement: access.entitlement,
       remainingToday: rate.remaining,
       dailyCap: rate.cap
-    }
+    }, access.entitlement)
   };
 }

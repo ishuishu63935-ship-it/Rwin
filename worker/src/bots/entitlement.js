@@ -7,13 +7,25 @@ export function parseTimeMs(value) {
   if (typeof value === "number" && Number.isFinite(value)) {
     return value < 1e12 ? value * 1000 : value;
   }
+  if (typeof value === "object") {
+    if (typeof value.toMillis === "function") return value.toMillis();
+    if (value.seconds != null) return Number(value.seconds) * 1000;
+    if (value._seconds != null) return Number(value._seconds) * 1000;
+    if (value.timestampValue) return parseTimeMs(value.timestampValue);
+  }
   const raw = String(value).trim();
-  if (!raw) return NaN;
+  if (!raw || raw === "[object Object]") return NaN;
   if (/^\d+$/.test(raw)) {
     const n = Number(raw);
     return n < 1e12 ? n * 1000 : n;
   }
   return Date.parse(raw);
+}
+
+export function pickCreatedAt(userDoc, authCreatedAt) {
+  if (Number.isFinite(parseTimeMs(userDoc?.createdAt))) return userDoc.createdAt;
+  if (Number.isFinite(parseTimeMs(authCreatedAt))) return authCreatedAt;
+  return userDoc?.createdAt || authCreatedAt || null;
 }
 
 export function isActiveMember(userDoc, nowMs = Date.now()) {
@@ -45,7 +57,7 @@ export function trialState(createdAt, nowMs = Date.now()) {
 
 export function evaluateEntitlement({ userDoc, authCreatedAt, nowMs = Date.now() } = {}) {
   const member = isActiveMember(userDoc, nowMs);
-  const createdAt = userDoc?.createdAt || authCreatedAt || null;
+  const createdAt = pickCreatedAt(userDoc, authCreatedAt);
   const trial = trialState(createdAt, nowMs);
   const allowed = member || trial.inTrial;
   return {

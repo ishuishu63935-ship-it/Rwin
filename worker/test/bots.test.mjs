@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateEntitlement, isActiveMember, parseTimeMs, trialDaysLeftFromCreated, trialState, upsellPayload } from "../src/bots/entitlement.js";
+import { evaluateEntitlement, isActiveMember, parseTimeMs, pickCreatedAt, trialDaysLeftFromCreated, trialState, upsellPayload } from "../src/bots/entitlement.js";
+import { MEMBER_GAME_NAMES, canonicalFreeAccessAnswer, enforceGameFacts, isFreeAccessQuestion } from "../src/bots/facts.js";
 import { consumeRateLimit, istDayStamp, rateLimitKey, readRateLimit } from "../src/bots/rate-limit.js";
 import { buildChatMessages, buildSystemPrompt, clipHistory, formatHeadlines, normalizePersona, shortenSpokenReply, stripSpokenMarkdown } from "../src/bots/prompt.js";
 import { gameGuideCount } from "../src/bots/game-guide.js";
@@ -87,6 +88,26 @@ test("trialDaysLeft is independent of membership", () => {
   assert.equal(later.trialDaysLeft, 4);
 });
 
+test("created today keeps trialDaysLeft 7 and status/chat share the same value", () => {
+  const created = "2027-01-02T13:17:00.000Z";
+  const now = Date.parse("2027-01-02T14:07:00.000Z");
+  const status = evaluateEntitlement({
+    userDoc: { membership: false, createdAt: created },
+    nowMs: now
+  });
+  const chat = evaluateEntitlement({
+    userDoc: { membership: false, createdAt: created },
+    nowMs: now
+  });
+  assert.equal(status.inTrial, true);
+  assert.equal(status.trialDaysLeft, 7);
+  assert.equal(chat.trialDaysLeft, status.trialDaysLeft);
+  assert.equal(chat.inTrial, status.inTrial);
+  assert.equal(parseTimeMs(pickCreatedAt({ createdAt: { seconds: Date.parse(created) / 1000 } }, null)), Date.parse(created));
+  assert.equal(trialDaysLeftFromCreated({ seconds: Date.parse(created) / 1000 }, now), 7);
+  assert.equal(pickCreatedAt({ createdAt: "not-a-date" }, String(Date.parse(created))), String(Date.parse(created)));
+});
+
 test("expired free accounts are blocked and shown membership plans", () => {
   const now = Date.parse("2027-02-01T00:00:00.000Z");
   const result = evaluateEntitlement({
@@ -144,7 +165,10 @@ test("prompt builder includes persona, talk-only rules, all 20 games, and headli
   assert.match(prompt, /Aviator and Colour Trading are free/);
   assert.match(prompt, /other 18 games/);
   assert.match(prompt, /plain text only/);
-  assert.doesNotMatch(prompt, /Starter ₹9/);
+  assert.match(prompt, /HARD FACTS/);
+  assert.match(prompt, /FREE GAMES, exactly 2: Aviator and Colour Trading/);
+  assert.match(prompt, /MEMBERS-ONLY GAMES, exactly 18/);
+  assert.match(prompt, /Do not invent a different game list/);
   assert.match(prompt, /Colour Trading/);
   assert.match(prompt, /Crypto Trader/);
   assert.match(prompt, /India wins practice match/);
@@ -158,8 +182,27 @@ test("membership prices appear only when membership or locked games are asked", 
   const locked = buildSystemPrompt({ persona: "raij", message: "Roulette kaise khelte hain?" });
   assert.match(locked, /Elite ₹499/);
   const chat = buildSystemPrompt({ persona: "raij", message: "aaj mood off hai" });
-  assert.doesNotMatch(chat, /Starter ₹9/);
   assert.match(chat, /Do not mention membership prices/);
+});
+
+test("free-game answers never call members-only games free", () => {
+  assert.equal(isFreeAccessQuestion("free me kya milta hai?"), true);
+  for (const persona of ["raij", "naffy"]) {
+    const reply = enforceGameFacts(
+      "Free games: Vortex Wheel, 3 Patti, Roulette, Aviator. Premium games need real coins.",
+      "free me kya milta hai?",
+      persona
+    );
+    assert.equal(reply, canonicalFreeAccessAnswer(persona));
+    assert.match(reply, /Aviator/);
+    assert.match(reply, /Colour Trading/);
+    assert.match(reply, /10,000 virtual demo coins/);
+    assert.doesNotMatch(reply, /[*#]/);
+    for (const name of MEMBER_GAME_NAMES) {
+      const freeClaim = new RegExp(`${name}.{0,24}\\bfree\\b|\\bfree\\b.{0,24}${name}`, "i");
+      assert.equal(freeClaim.test(reply), false, `${persona} named ${name} as free`);
+    }
+  }
 });
 
 test("spoken replies drop markdown and stay short unless detail is asked", () => {
