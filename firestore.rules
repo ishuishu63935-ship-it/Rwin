@@ -38,10 +38,44 @@ service cloud.firestore {
         || (plan == 'Elite' && days == 365);
     }
 
-    function resetToTenThousand() {
-      return membershipActive(resource.data)
-        && request.resource.data.balance == 10000
-        && membershipUnchanged();
+    function oldNumber(field, fallback) {
+      return field in resource.data && resource.data[field] is number
+        ? resource.data[field]
+        : fallback;
+    }
+
+    function oldString(field) {
+      return field in resource.data && resource.data[field] is string
+        ? resource.data[field]
+        : '';
+    }
+
+    function bonusForStreak(streak) {
+      return streak >= 7 ? 1200 : 500 + (streak - 1) * 100;
+    }
+
+    function progressFieldsValid() {
+      let next = request.resource.data;
+      let prev = resource.data;
+      return (!('xp' in next) || (next.xp is number && next.xp >= (('xp' in prev) ? prev.xp : 0) && next.xp <= (('xp' in prev) ? prev.xp : 0) + 300 && next.xp <= 200000))
+        && (!('level' in next) || (next.level is number && next.level >= (('level' in prev) ? prev.level : 1) && next.level <= (('level' in prev) ? prev.level : 1) + 2 && next.level <= 40))
+        && (!('roundsPlayed' in next) || (next.roundsPlayed is number && next.roundsPlayed >= (('roundsPlayed' in prev) ? prev.roundsPlayed : 0) && next.roundsPlayed <= (('roundsPlayed' in prev) ? prev.roundsPlayed : 0) + 40))
+        && (!('achievements' in next) || (next.achievements is list && next.achievements.size() <= 20))
+        && (!('gamesPlayed' in next) || (next.gamesPlayed is list && next.gamesPlayed.size() <= 20))
+        && (!('streak' in next) || (next.streak is number && next.streak >= 0 && next.streak <= 3650));
+    }
+
+    function claimingDailyBonus() {
+      return request.resource.data.lastBonusDate is string
+        && request.resource.data.lastBonusDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.lastBonusDate > oldString('lastBonusDate')
+        && request.resource.data.streak is number
+        && request.resource.data.streak >= 1
+        && (
+          request.resource.data.streak == 1
+          || request.resource.data.streak == oldNumber('streak', 0) + 1
+        )
+        && request.resource.data.balance == resource.data.balance + bonusForStreak(request.resource.data.streak);
     }
 
     function redeemingOwnCode(userId) {
@@ -85,12 +119,18 @@ service cloud.firestore {
           && request.resource.data.balance >= 0
           && request.resource.data.balance <= 10000000
           && request.resource.data.email == resource.data.email
+          && progressFieldsValid()
           && (
             (membershipUnchanged()
               && (
                 request.resource.data.balance != 10000
                 || resource.data.balance == 10000
                 || membershipActive(resource.data)
+              )
+              && (
+                !('lastBonusDate' in request.resource.data)
+                || request.resource.data.lastBonusDate == oldString('lastBonusDate')
+                || claimingDailyBonus()
               )
             )
             || redeemingOwnCode(userId)
@@ -103,6 +143,37 @@ service cloud.firestore {
           && request.resource.data.membershipPlan in ['Starter', 'Pro', 'Elite']
           && request.resource.data.membershipExpiry is timestamp
           && request.resource.data.membershipExpiry > request.time
+        );
+
+      allow delete: if false;
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if true;
+      allow list: if request.query.limit <= 20;
+
+      allow create, update: if isOwner(userId)
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.level is number
+        && request.resource.data.level >= 1
+        && request.resource.data.level <= 40
+        && request.resource.data.xp is number
+        && request.resource.data.xp >= 0
+        && request.resource.data.xp <= 200000
+        && request.resource.data.weeklyXp is number
+        && request.resource.data.weeklyXp >= 0
+        && request.resource.data.weeklyXp <= 200000
+        && request.resource.data.weekId is string
+        && (
+          !exists(/databases/$(database)/documents/leaderboard/$(userId))
+          || (
+            request.resource.data.xp >= resource.data.xp
+            && request.resource.data.xp <= resource.data.xp + 300
+            && request.resource.data.level >= resource.data.level
+            && request.resource.data.level <= resource.data.level + 2
+          )
         );
 
       allow delete: if false;

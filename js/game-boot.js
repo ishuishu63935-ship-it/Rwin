@@ -18,6 +18,13 @@ import {
   subscribeUserDoc
 } from "./rwin.js";
 import { maybeLoadAds } from "./ads.js";
+import {
+  ensureProgressChrome,
+  flushOpenRound,
+  hydrateProgress,
+  noteBalanceChange,
+  paintProgressChrome
+} from "./play-progress.js";
 
 const cfg = window.RWIN_CONFIG;
 const fileName = location.pathname.split("/").pop();
@@ -81,7 +88,9 @@ function watchBalanceSync() {
     if (key === "rwin_balance" || key === "rwin_coins") {
       const next = Math.max(0, Math.floor(Number(value) || 0));
       if (next !== last) {
+        const previous = last;
         last = next;
+        noteBalanceChange(previous, next, game?.id || fileName);
         queueBalanceSave(next);
       }
     }
@@ -91,7 +100,9 @@ function watchBalanceSync() {
     rewriteMoneyText();
     const current = readLocalBalance();
     if (current !== last) {
+      const previous = last;
       last = current;
+      noteBalanceChange(previous, current, game?.id || fileName);
       queueBalanceSave(current);
     }
   }, 800);
@@ -99,6 +110,7 @@ function watchBalanceSync() {
 
 function bindBalanceFlush() {
   const flush = () => {
+    flushOpenRound();
     flushBalanceSave().catch(() => {});
   };
   window.addEventListener("pagehide", flush);
@@ -232,6 +244,9 @@ async function boot() {
           const ready = applyGameUser({ ...data, uid: user.uid }, { boot: true });
           if (!ready) return;
           chrome();
+          hydrateProgress(data);
+          ensureProgressChrome();
+          paintProgressChrome(data);
           rewriteMoneyText();
           document.documentElement.classList.remove("rwin-booting");
           document.getElementById("rwin-boot-overlay")?.remove();
@@ -247,6 +262,8 @@ async function boot() {
           resolve();
           return;
         }
+        hydrateProgress(data);
+        paintProgressChrome(data);
         applyGameUser({ ...data, uid: user.uid });
       } catch (err) {
         reject(err);

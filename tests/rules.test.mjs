@@ -157,6 +157,61 @@ await check("admin can activate", async () => {
   }));
 });
 
+await check("user can save bounded xp with balance", async () => {
+  await assertSucceeds(updateDoc(doc(authed("member"), "users/member"), {
+    balance: 4900,
+    xp: 20,
+    level: 1,
+    roundsPlayed: 2
+  }));
+});
+
+await check("user cannot jump xp too far", async () => {
+  await assertFails(updateDoc(doc(authed("member"), "users/member"), {
+    xp: 5000
+  }));
+});
+
+await check("daily bonus claim succeeds once", async () => {
+  const snap = await getDoc(doc(authed("member"), "users/member"));
+  const next = Number(snap.data().balance) + 500;
+  await assertSucceeds(updateDoc(doc(authed("member"), "users/member"), {
+    balance: next,
+    lastBonusDate: "2027-01-02",
+    streak: 1,
+    achievements: ["daily_claim"]
+  }));
+});
+
+await check("daily bonus reclaim same date blocked", async () => {
+  const snap = await getDoc(doc(authed("member"), "users/member"));
+  await assertFails(updateDoc(doc(authed("member"), "users/member"), {
+    balance: Number(snap.data().balance) + 600,
+    lastBonusDate: "2027-01-01",
+    streak: 2
+  }));
+});
+
+await check("owner can write own leaderboard row", async () => {
+  await assertSucceeds(setDoc(doc(authed("member"), "leaderboard/member"), {
+    displayName: "me***@example.com",
+    level: 1,
+    xp: 20,
+    weeklyXp: 20,
+    weekId: "2027-W01"
+  }));
+});
+
+await check("user cannot write someone else's leaderboard row", async () => {
+  await assertFails(setDoc(doc(authed("free"), "leaderboard/member"), {
+    displayName: "nope",
+    level: 1,
+    xp: 10,
+    weeklyXp: 10,
+    weekId: "2027-W01"
+  }));
+});
+
 await check("non-admin cannot activate", async () => {
   await assertFails(updateDoc(doc(authed("member"), "users/free"), {
     membership: true,

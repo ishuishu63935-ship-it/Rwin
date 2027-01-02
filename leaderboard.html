@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="rwin-auth-pending">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,15 +7,36 @@
   <link rel="stylesheet" href="css/rwin.css" />
   <script src="js/config.js"></script>
 </head>
-<body data-page="public">
+<body data-page="leaderboard">
   <div class="rwin-app">
     <div class="demo-banner">Demo only, virtual coins, no real money</div>
-    <article class="legal-card">
-      <h2>Leaderboard</h2>
-      <p>This demo does not publish a real-money ranking. Play for practice with virtual coins from the lobby.</p>
-      <a class="btn" href="game.html">Open lobby</a>
-    </article>
+    <header class="topbar">
+      <div class="brand">RWIN<small>RANKS</small></div>
+      <div class="rwin-progress-chip" id="rwin-progress-chip">
+        <span data-rwin-level>Lv 1</span>
+        <span data-rwin-streak>🔥 0</span>
+      </div>
+    </header>
+    <section class="panel">
+      <h2>Practice leaderboard</h2>
+      <p class="muted">Top 20 by level and XP. Rankings use virtual coins only and have no cash value.</p>
+      <div class="btn-row" style="margin:12px 0;">
+        <button class="btn" id="rankAllBtn" type="button">All-time XP</button>
+        <button class="btn secondary" id="rankWeekBtn" type="button">Weekly XP</button>
+      </div>
+      <div id="leaderboardList"></div>
+    </section>
+    <footer class="site-footer">
+      <div>Demo only, virtual coins, no real money.</div>
+      <div>18+ only. Play responsibly.</div>
+    </footer>
   </div>
+  <nav class="bottom-nav">
+    <a href="game.html"><span>🏠</span><span>Lobby</span></a>
+    <a href="leaderboard.html" class="active"><span>🏆</span><span>Ranks</span></a>
+    <a href="wallet.html"><span>🪙</span><span>Coins</span></a>
+    <a href="profile.html"><span>👤</span><span>Profile</span></a>
+  </nav>
   <script type="module" src="js/rwin.js"></script>
 </body>
 </html>
